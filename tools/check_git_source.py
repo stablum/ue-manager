@@ -22,6 +22,7 @@ RULES = (
 )
 EMAIL = re.compile(r"(?i)\b[A-Z0-9._%+-]+@([A-Z0-9.-]+\.[A-Z]{2,})\b")
 EXAMPLE_EMAIL_DOMAINS = {"example.com", "example.net", "example.org", "localhost.invalid"}
+JPEG_MARKER = re.compile(rb"\xff+[^\xff\x00]")
 
 
 def git(*args):
@@ -43,9 +44,40 @@ def check_png(data):
     return "incomplete PNG or trailing data"
 
 
+def check_jpeg(data):
+    if not data.startswith(b"\xff\xd8"):
+        return "invalid JPEG"
+    offset = 2
+    in_scan = False
+    while offset < len(data):
+        match = JPEG_MARKER.search(data, offset) if in_scan else JPEG_MARKER.match(data, offset)
+        if not match:
+            break
+        marker, offset = data[match.end() - 1], match.end()
+        if marker == 0xD9:
+            return None if offset == len(data) else "trailing JPEG data"
+        if 0xD0 <= marker <= 0xD7 and in_scan:
+            continue
+        if offset + 2 > len(data):
+            break
+        length = struct.unpack_from(">H", data, offset)[0]
+        if length < 2 or offset + length > len(data):
+            break
+        if marker == 0xFE or 0xE0 <= marker <= 0xEF:
+            payload = data[offset + 2:offset + length]
+            if not (marker == 0xE0 and len(payload) == 14 and payload.startswith(b"JFIF\0")
+                    and payload[-2:] == b"\0\0"):
+                return "JPEG application or comment metadata"
+        in_scan = marker == 0xDA
+        offset += length
+    return "incomplete JPEG"
+
+
 def check_blob(path, data):
     if path.suffix.lower() == ".png":
         return check_png(data)
+    if path.suffix.lower() in {".jpg", ".jpeg"}:
+        return check_jpeg(data)
     if data.startswith((b"SQLite format 3\0", b"PK\x03\x04")):
         return "database or archive content"
     try:
@@ -73,6 +105,7 @@ def main():
         elif (
             PRIVATE_DIRS.intersection(part.lower() for part in path.parts[:-1])
             or path.suffix.lower() in PRIVATE_SUFFIXES
+            or name in {"agents.md", "agents.override.md"}
             or (name.startswith(".env") and name != ".env.example")
             or name.startswith(("id_ed25519", "id_rsa", "campaign-data", "ue24-bootstrap"))
         ):

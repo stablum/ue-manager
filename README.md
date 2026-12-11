@@ -2,6 +2,40 @@
 
 Editions are the organizing unit. The first workflows cover invitations and lineups, campaign checklists, online publications, and Amsterdam poster placements.
 
+## Screenshots
+
+Shown with demo data.
+
+### Campaign overview
+
+See published activity, open checklist items, artist coverage, and poster placements for an edition.
+
+![Dark-mode edition dashboard showing publication counts, checklist gaps, artist coverage, and poster placements](docs/screenshots/overview.jpg)
+
+### Checklist
+
+Check which channels and formats are covered, what’s due, and where a submission needs follow-up.
+
+![Edition checklist with channel, format, target date, and coverage status](docs/screenshots/checklist.jpg)
+
+### Publications
+
+Track each channel’s status separately, from drafts and scheduled posts to published and verified entries.
+
+![Publication records with filters for channel, format, status, and artist](docs/screenshots/publications.jpg)
+
+### Lineup
+
+Track who still needs an invitation, who’s confirmed, and which artists have been featured in a post.
+
+![Lineup cards for musicians, laser and projection artists, a painter, and a workshop host](docs/screenshots/lineup.jpg)
+
+### Poster map
+
+Find locations by placement status and open a pin to review the venue’s visits and permission history.
+
+![Interactive map of Amsterdam showing demo poster locations by placement status](docs/screenshots/poster-map.jpg)
+
 ## Local development
 
 Use Python 3.14. From this directory in PowerShell:
