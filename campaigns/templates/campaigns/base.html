@@ -40,9 +40,11 @@
       <a href="{% url 'publications' edition.number %}" {% if section == "publications" %}aria-current="page"{% endif %}>Publications</a>
       <a href="{% url 'roster' edition.number %}" {% if section == "roster" %}aria-current="page"{% endif %}>Lineup</a>
       <a href="{% url 'posters' edition.number %}" {% if section == "posters" %}aria-current="page"{% endif %}>Poster map</a>
+      <a href="{% url 'edition-activity' edition.number %}" {% if section == "activity" %}aria-current="page"{% endif %}>Activity</a>
     </nav>
     {% endif %}
     <div class="account">
+      {% if user.is_superuser %}<a href="{% url 'team-invites' %}">Team invites</a>{% endif %}
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Settings</a>{% endif %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button">Sign out</button></form>
     </div>

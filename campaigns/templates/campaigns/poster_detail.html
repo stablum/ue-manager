@@ -33,4 +33,14 @@
     </div></li>{% empty %}<li class="muted">No permission observations recorded.</li>{% endfor %}</ul>
   </section>
 </div>
+<section class="panel">
+  <div class="section-head"><h2>Recent changes</h2><a href="{% url 'edition-activity' edition.number %}">Edition activity</a></div>
+  <ul class="plain-list">
+  {% for entry in changes %}
+    <li><div><strong>{{ entry.actor_name }}</strong><small>{{ entry.get_action_display }} {{ entry.object_kind|lower }} · {{ entry.object_label }}</small>
+      {% for change in entry.changes %}<small>{{ change.field }}{% if change.before %} · {{ change.before }} → {{ change.after }}{% endif %}</small>{% endfor %}
+      </div><span class="muted">{{ entry.happened_at|date:"j M · H:i" }}</span></li>
+  {% empty %}<li class="muted">No changes recorded since activity tracking began.</li>{% endfor %}
+  </ul>
+</section>
 {% endblock %}

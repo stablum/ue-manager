@@ -61,6 +61,8 @@ Run `python tools/check_git_source.py` after staging changes to check the Git in
 - **Publications** lets one piece of content have channel-specific timing, evidence, and status. Reuse an existing piece for a cross-post. Check **Artist spotlight** for artist-focused material that should close a roster reminder.
 - **Lineup** supports configurable role targets and participant invitations. A contributor can take different roles across editions. The archive leaves unverified support roles and invite dates blank.
 - **Poster map** shares venue information across editions. Placement and visit records belong to one edition. Permission observations can apply to one edition or to the venue across editions and can cover posters, flyers, or both.
+- **Team invites** let the owner issue private, expiring links with a limit on new editor accounts. The link is displayed once when created and can be revoked.
+- **Activity** records the signed-in author and time of changes. Each poster location also shows its recent changes. Archived records from before activity tracking have no retroactive attribution.
 
 ## Alwaysdata deployment
 

@@ -1,0 +1,35 @@
+{% extends "campaigns/base.html" %}
+{% block title %}Team invites{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div><h1>Team invites</h1><p>Create a link that lets teammates open their own editor accounts.</p></div>
+  <a class="button" href="{% url 'activity' %}">Team activity</a>
+</header>
+{% if link %}
+<section class="panel"><div class="section-head"><h2>Invite link ready</h2></div>
+  <label for="share-link">Copy this link for your teammates</label>
+  <input id="share-link" type="text" value="{{ link }}" readonly>
+  <p class="muted">The link is shown here once. Share it directly with people you want to grant editing access.</p>
+</section>
+{% endif %}
+<div class="overview-grid">
+  <form method="post" class="panel edit-form">
+    <div class="section-head"><h2>Create invite link</h2></div>
+    {% csrf_token %}{{ form.as_div }}
+    <button class="button primary">Create link</button>
+  </form>
+  <section class="panel"><div class="section-head"><h2>Issued links</h2></div>
+    <ul class="plain-list">
+      {% for entry in invites %}<li>
+        <div><strong>{{ entry.item.label }}</strong>
+          <small>{{ entry.item.uses }} / {{ entry.item.max_uses }} used · expires {{ entry.item.expires_at|date:"j M Y · H:i" }}</small>
+        </div>
+        {% if entry.available %}
+          <form method="post" action="{% url 'team-invite-revoke' entry.item.pk %}">{% csrf_token %}<button class="text-button quiet">Revoke</button></form>
+        {% elif entry.item.revoked_at %}<span class="pill">Revoked</span>
+        {% else %}<span class="pill">Closed</span>{% endif %}
+      </li>{% empty %}<li class="muted">No invites issued yet.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

@@ -1,10 +1,14 @@
+from datetime import timedelta
+from hashlib import sha256
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import (
-    Channel, Content, Edition, Engagement, Format, Person, PosterLocation, PosterTarget,
-    PosterVisit, Publication, Role,
+    ActivityEntry, Channel, Content, Edition, Engagement, Format, Person, PosterLocation, PosterTarget,
+    PosterVisit, Publication, Role, TeamInvite,
 )
 from .services import schedule
 
@@ -51,3 +55,64 @@ class EditionWorkflowTests(TestCase):
         self.client.logout()
         route = reverse("posters", args=[25])
         self.assertRedirects(self.client.get(route), reverse("login") + "?next=" + route)
+
+
+class TeamWorkflowTests(TestCase):
+    def setUp(self):
+        users = get_user_model().objects
+        self.owner = users.create_user("test-owner", is_staff=True, is_superuser=True)
+        self.editor = users.create_user("test-editor")
+        self.client.force_login(self.owner)
+
+    def test_owner_issues_scoped_invite_with_one_use(self):
+        response = self.client.post(reverse("team-invites"), {"label": "Test group", "seats": 1, "expires_in": 7})
+        invite = TeamInvite.objects.get()
+        code = response.context["link"].split("#", 1)[1]
+        self.assertEqual(invite.token_digest, sha256(code.encode()).hexdigest())
+        self.assertNotContains(self.client.get(reverse("team-invites")), code)
+
+        guest = Client()
+        data = {"username": "new-editor", "code": code,
+                "password1": "test-editor-passphrase-53", "password2": "test-editor-passphrase-53"}
+        self.assertRedirects(guest.post(reverse("join-team"), data), reverse("home"), fetch_redirect_response=False)
+        user = get_user_model().objects.get(username="new-editor")
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertEqual(ActivityEntry.objects.get(action=ActivityEntry.Action.JOINED).actor, user)
+        data["username"] = "extra-editor"
+        self.assertContains(Client().post(reverse("join-team"), data), "already full")
+        self.assertFalse(get_user_model().objects.filter(username="extra-editor").exists())
+        self.assertEqual(TeamInvite.objects.get().uses, 1)
+
+    def test_editor_cannot_manage_invites(self):
+        invite = TeamInvite.objects.create(
+            label="Test group", token_digest="0" * 64, issued_by=self.owner, max_uses=10,
+            expires_at=timezone.now() + timedelta(days=7),
+        )
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get(reverse("team-invites")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("team-invite-revoke", args=[invite.pk])).status_code, 403)
+        self.client.force_login(self.owner)
+        self.assertRedirects(self.client.post(reverse("team-invite-revoke", args=[invite.pk])),
+                             reverse("team-invites"))
+        invite.refresh_from_db()
+        self.assertIsNotNone(invite.revoked_at)
+        self.assertEqual(ActivityEntry.objects.get(action=ActivityEntry.Action.REVOKED).actor, self.owner)
+
+    def test_signed_in_editor_is_recorded_on_poster_changes(self):
+        edition = Edition.objects.create(number=25)
+        location = PosterLocation.objects.create(name="Venue", address="Amsterdam")
+        PosterTarget.objects.create(edition=edition, location=location)
+        self.client.force_login(self.editor)
+        url = reverse("poster-detail", args=[25, location.pk])
+        post = {"status": "placed", "notes": "Private test note", "actor": self.owner.pk}
+        self.assertRedirects(self.client.post(url, post), url)
+        change = ActivityEntry.objects.get(object_kind="Poster target")
+        self.assertEqual((change.actor, change.edition_number, change.poster_location_id),
+                         (self.editor, 25, location.pk))
+        self.assertIn({"field": "Status", "before": "To ask", "after": "Placed"}, change.changes)
+        self.assertNotIn("Private test note", str(change.changes))
+        self.assertContains(self.client.get(url), "test-editor")
+        self.assertContains(self.client.get(reverse("edition-activity", args=[25])), "test-editor")
+        self.assertRedirects(self.client.post(url, post), url)
+        self.assertEqual(ActivityEntry.objects.count(), 1)

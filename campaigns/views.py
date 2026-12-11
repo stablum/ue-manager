@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from . import forms
 from .models import (
-    Channel, Content, Edition, Engagement, Format, PlaybookDecision, PlaybookItem,
+    ActivityEntry, Channel, Content, Edition, Engagement, Format, PlaybookDecision, PlaybookItem,
     PosterLocation, PosterTarget, Publication, Role, RoleRequirement,
 )
 from .services import LIVE, PLACED, create_role_requirements, current_permissions, schedule
@@ -312,7 +312,10 @@ def poster_detail(request, number, pk):
     return edition_page(request, edition, "campaigns/poster_detail.html", section="posters",
                         location=location, target=target, form=form,
                         visits=target.visits.all() if target.pk else [],
-                        permissions=current_permissions(location, edition))
+                        permissions=current_permissions(location, edition),
+                        changes=ActivityEntry.objects.filter(poster_location_id=location.pk).filter(
+                            Q(edition_number=edition.number) | Q(edition_number__isnull=True),
+                        )[:10])
 
 
 @login_required

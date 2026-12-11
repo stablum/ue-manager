@@ -1,0 +1,15 @@
+{% extends "campaigns/base.html" %}{% load static %}
+{% block title %}Join the team{% endblock %}
+{% block head %}<script defer src="{% static 'campaigns/join-team.js' %}"></script>{% endblock %}
+{% block guest %}
+<section class="auth-card">
+  <div class="brand"><img class="brand-mark" width="54" height="54" src="{% static 'campaigns/logo.svg' %}" alt="">
+    <img class="wordmark" src="{% static 'campaigns/wordmark.png' %}" alt="Unknown Electronics"></div>
+  <h1>Join the team</h1>
+  <form method="post" class="edit-form">
+    {% csrf_token %}{{ form.as_div }}
+    <button class="button primary">Create account</button>
+  </form>
+  <p class="quiet block"><a href="{% url 'login' %}">Already have an account? Sign in</a></p>
+</section>
+{% endblock %}

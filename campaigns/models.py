@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -357,3 +358,53 @@ class PosterPermission(models.Model):
     class Meta:
         ordering = ["-recorded_at", "-id"]
         indexes = [models.Index(fields=["location", "edition", "scope"])]
+
+
+class TeamInvite(models.Model):
+    label = models.CharField(max_length=100)
+    token_digest = models.CharField(max_length=64, unique=True, editable=False)
+    issued_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, editable=False)
+    issued_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    max_uses = models.PositiveSmallIntegerField()
+    uses = models.PositiveSmallIntegerField(default=0, editable=False)
+    revoked_at = models.DateTimeField(null=True, editable=False)
+
+    class Meta:
+        ordering = ["-issued_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(max_uses__gte=1) & Q(uses__lte=F("max_uses")),
+                name="invite_uses_within_limit",
+            ),
+        ]
+
+    def available_at(self, now):
+        return self.revoked_at is None and self.expires_at > now and self.uses < self.max_uses
+
+
+class ActivityEntry(models.Model):
+    class Action(models.TextChoices):
+        CREATED = "created", "Created"
+        UPDATED = "updated", "Updated"
+        DELETED = "deleted", "Deleted"
+        JOINED = "joined", "Joined"
+        REVOKED = "revoked", "Revoked"
+
+    happened_at = models.DateTimeField(auto_now_add=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    actor_name = models.CharField(max_length=150)
+    action = models.CharField(max_length=10, choices=Action)
+    object_kind = models.CharField(max_length=45)
+    object_id = models.PositiveBigIntegerField(null=True)
+    object_label = models.CharField(max_length=250)
+    edition_number = models.PositiveIntegerField(null=True)
+    poster_location_id = models.PositiveBigIntegerField(null=True)
+    changes = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["-happened_at", "-pk"]
+        indexes = [
+            models.Index(fields=["edition_number", "-happened_at"]),
+            models.Index(fields=["poster_location_id", "-happened_at"]),
+        ]
