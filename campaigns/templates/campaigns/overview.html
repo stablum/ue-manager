@@ -1,0 +1,55 @@
+{% extends "campaigns/base.html" %}
+{% block title %}UE {{ edition.number }} overview{% endblock %}
+{% block content %}
+<header class="page-header hero">
+  <div>
+    <p class="context">{{ edition.get_state_display }}</p>
+    <h1>Unknown Electronics <span>{{ edition.number }}</span></h1>
+    <p>{% if edition.starts_at %}{{ edition.starts_at|date:"D, j M Y · H:i" }}{% else %}Date to be set{% endif %}
+       {% if edition.venue %}<span class="separator">·</span>{{ edition.venue }}{% endif %}</p>
+    {% if edition.event_url or edition.tickets_url %}<div class="inline-actions">
+      {% if edition.event_url %}<a href="{{ edition.event_url }}">Event page</a>{% endif %}
+      {% if edition.tickets_url %}<a href="{{ edition.tickets_url }}">Ticket page</a>{% endif %}
+    </div>{% endif %}
+  </div>
+  <div class="actions">
+    <a class="button" href="{% url 'edition-edit' edition.number %}">Edit edition</a>
+    <a class="button primary" href="{% url 'publication-new' edition.number %}">Log publication</a>
+  </div>
+</header>
+<div class="stats">
+  <a class="stat" href="{% url 'publications' edition.number %}"><span>Published</span><strong>{{ published_count }}</strong><small>Channel records</small></a>
+  <a class="stat" href="{% url 'checklist' edition.number %}"><span>Open checklist</span><strong>{{ open_count }}</strong><small>{% if edition.state == "archived" %}At close{% elif overdue_count %}{{ overdue_count }} overdue{% else %}Across all channels{% endif %}</small></a>
+  <a class="stat" href="{% url 'roster' edition.number %}"><span>Artist coverage</span><strong>{{ artist_count }}<small> / {{ artist_total }}</small></strong><small>Confirmed performers featured</small></a>
+  <a class="stat" href="{% url 'posters' edition.number %}"><span>Poster placements</span><strong>{{ poster_count }}</strong><small>Locations this edition</small></a>
+</div>
+<div class="overview-grid">
+  <section class="panel">
+    <div class="section-head"><h2>Open checklist</h2><a href="{% url 'checklist' edition.number %}">View all</a></div>
+    <ul class="plain-list">
+      {% for row in open_items %}
+      <li><div><strong>{{ row.item.channel }}</strong><small>{{ row.item.get_format_display }}</small></div>
+        {% if row.due %}<span class="pill {% if row.overdue and edition.state != 'archived' %}warn{% endif %}">{{ row.due|date:"j M" }}</span>{% else %}<span class="muted">No date</span>{% endif %}
+      </li>
+      {% empty %}<li class="muted">All checklist items are covered or skipped.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="panel">
+    <div class="section-head"><h2>Invitation gaps</h2><a href="{% url 'roster' edition.number %}">View lineup</a></div>
+    <ul class="plain-list">
+      {% for row in role_gaps %}<li><strong>{{ row.role }}</strong><span class="muted">{{ row.invited }} of {{ row.needed }} invited</span></li>
+      {% empty %}<li class="muted">Required roles have enough invitations.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<section class="panel recent">
+  <div class="section-head"><h2>Recent activity</h2><a href="{% url 'publications' edition.number %}">View publications</a></div>
+  <ul class="plain-list">
+    {% for record in recent %}
+    <li><div><a href="{% url 'publication-edit' edition.number record.pk %}">{{ record.content.title }}</a><small>{{ record.channel }}</small></div>
+      <span class="pill {{ record.status }}">{{ record.get_status_display }}</span>
+    </li>
+    {% empty %}<li class="muted">Nothing has been recorded for this edition.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

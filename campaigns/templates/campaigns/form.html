@@ -1,0 +1,16 @@
+{% extends "campaigns/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="page-header"><div>
+  {% if edition %}<p class="context">UE {{ edition.number }}</p>{% endif %}
+  <h1>{{ title }}</h1>
+</div>
+{% if back %}<a class="button" href="{% url back edition.number %}">Cancel</a>
+{% elif edition %}<a class="button" href="{% url 'overview' edition.number %}">Cancel</a>
+{% else %}<a class="button" href="{% url 'home' %}">Cancel</a>{% endif %}
+</header>
+<form action="" method="post" class="panel edit-form">
+  {% csrf_token %}{{ form.as_div }}
+  <button class="button primary">Save</button>
+</form>
+{% endblock %}

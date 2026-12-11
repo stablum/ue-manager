@@ -1,0 +1,55 @@
+# Unknown Electronics Management
+
+Editions are the organizing unit. The first workflows cover invitations and lineups, campaign checklists, online publications, and Amsterdam poster placements.
+
+## Local development
+
+Use Python 3.14. From this directory in PowerShell:
+
+```powershell
+python -m venv .venv
+& .venv/Scripts/python -m pip install -r requirements.txt
+$env:UE_DEBUG = '1'
+& .venv/Scripts/python manage.py migrate
+& .venv/Scripts/python manage.py seed_defaults
+& .venv/Scripts/python manage.py createsuperuser
+& .venv/Scripts/python manage.py runserver localhost:8137
+```
+
+Debug mode uses SQLite by default. To rehearse with PostgreSQL, supply `UE_DATABASE_URL` using an empty development database. The starter catalog provides channels, checklist rules, and roles. Create editions and add campaign records through the app.
+
+Run `python tools/check_git_source.py` after staging changes to check the Git index for common credentials, private paths, database files, and image metadata.
+
+## Working in the app
+
+- **Checklist** combines due dates relative to each edition with publication status, required invitations, and published artist spotlights. Shared channel defaults can be edited in Settings and skipped per edition with a reason.
+- **Channels** is the shared directory, including listing contacts and submission guidance, social platforms, subreddit destinations, newsletter, Linktree, and posters. Use a publication’s status and verification date to record what actually happened.
+- **Publications** lets one piece of content have channel-specific timing, evidence, and status. Reuse an existing piece for a cross-post. Check **Artist spotlight** for artist-focused material that should close a roster reminder.
+- **Lineup** supports configurable role targets and participant invitations. A contributor can take different roles across editions. The archive leaves unverified support roles and invite dates blank.
+- **Poster map** shares venue information across editions. Placement and visit records belong to one edition. Permission observations can apply to one edition or to the venue across editions and can cover posters, flyers, or both.
+
+## Alwaysdata deployment
+
+Deploy the app out of the web document root. Create a PostgreSQL database for it in **Databases → PostgreSQL** and use an app-specific database user. The Free plan uses the hosting account's assigned `alwaysdata.net` address.
+
+Generate a source-only release with `python -m tools.package_release ue-management.zip`. Upload and extract it under `~/ue-manager`. Keep local archives, database exports, production configuration, and passwords outside version control.
+
+```sh
+cd "$HOME/ue-manager"
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python tools/configure_alwaysdata.py YOUR_HOSTING_ACCOUNT
+.venv/bin/python manage.py migrate --noinput
+.venv/bin/python manage.py seed_defaults
+.venv/bin/python manage.py collectstatic --noinput
+.venv/bin/python manage.py createsuperuser
+.venv/bin/python manage.py check --deploy
+```
+
+For an authorized initial migration of records to an empty app database, package privately with `--include-local-data` and load `campaign-data.json` in place of seeding the defaults. Subsequent releases apply migrations and preserve campaign records.
+
+In **Web → Sites**, use the **Python WSGI** site type with the hosting account's assigned address and Python 3.14. The dashboard resolves all three paths from the account home directory. Set application path to `ue-manager/ue_manager/wsgi.py`, working directory to `ue-manager`, and virtualenv to `ue-manager/.venv`. Use the same Python version for the virtual environment and WSGI. Django and WhiteNoise serve the app and versioned static assets over HTTPS. Sign-in is required for edition data and editing.
+
+The initial owner can also be enrolled at `/setup/` with a one-time setup code. Enable the page by setting `UE_SETUP_TOKEN_SHA256` to the SHA-256 hash of a randomly generated code in the server configuration. The page closes automatically when the first account is created.
+
+The included Amsterdam basemap uses OpenStreetMap data. To regenerate it, provide a compatible GeoJSON snapshot at `../poster-locations/basemap.geojson` and run `python tools/make_basemap.py`.

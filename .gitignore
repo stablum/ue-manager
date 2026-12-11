@@ -1,0 +1,27 @@
+# Local configuration, credentials, data, and deployment exports
+.env
+.env.*
+!.env.example
+/private/
+/staticfiles/
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+*.sql
+*.dump
+*.log
+*.zip
+*.tar.gz
+*.pem
+*.key
+*.pfx
+*.p12
+id_ed25519*
+id_rsa*
+
+# Local Python tooling
+.venv/
+.uv-cache/
+__pycache__/
+.pytest_cache/

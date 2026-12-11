@@ -1,0 +1,36 @@
+{% extends "campaigns/base.html" %}
+{% block title %}{{ location }}{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="context">UE {{ edition.number }} · Poster map</p><h1>{{ location }}</h1><p>{{ location.address }}</p></div>
+  <div class="actions"><a class="button" href="{% url 'poster-edit' edition.number location.pk %}">Edit location</a>
+  <a class="button primary" href="{% url 'poster-visit' edition.number location.pk %}">Log a visit</a></div>
+</header>
+<div class="overview-grid">
+  <section class="panel"><div class="section-head"><h2>Venue</h2></div>
+    <p>{{ location.district }}{% if location.category %} · {{ location.category }}{% endif %}</p>
+    {% if location.approach %}<p>{{ location.approach }}</p>{% endif %}
+    {% if location.notes %}<p class="muted">{{ location.notes }}</p>{% endif %}
+    {% if location.website %}<a href="{{ location.website }}">Venue website</a>{% endif %}
+  </section>
+  <form method="post" class="panel edit-form"><div class="section-head"><h2>Edition plan</h2></div>
+    {% csrf_token %}{{ form.as_div }}<button class="button primary">Save plan</button>
+  </form>
+</div>
+<div class="overview-grid">
+  <section class="panel"><div class="section-head"><h2>Visits for this edition</h2></div>
+    <ul class="plain-list">{% for visit in visits %}<li><div>
+      <strong>{{ visit.outcome }}</strong><small>{% if visit.visited_at %}{{ visit.visited_at|date:"j M Y · H:i" }}
+        {% elif visit.visited_on %}{{ visit.visited_on|date:"j M Y" }}
+        {% else %}Recorded {{ visit.recorded_on|date:"j M Y" }}{% endif %}</small>
+      {% if visit.notes %}<small>{{ visit.notes }}</small>{% endif %}
+    </div></li>{% empty %}<li class="muted">No visits recorded.</li>{% endfor %}</ul>
+  </section>
+  <section class="panel"><div class="section-head"><h2>Permission history</h2><a href="{% url 'poster-permission' edition.number location.pk %}">Log permission</a></div>
+    <ul class="plain-list">{% for observation in permissions %}<li><div><strong>{{ observation.get_scope_display }} · {{ observation.get_outcome_display }}</strong>
+      <small>{% if observation.edition %}UE {{ observation.edition.number }}{% else %}Across editions{% endif %} ·
+        {% if observation.occurred_on %}{{ observation.occurred_on|date:"j M Y" }}{% else %}Recorded {{ observation.recorded_at|date:"j M Y" }}{% endif %}</small>
+      {% if observation.source_text %}<small>{{ observation.source_text }}</small>{% endif %}
+    </div></li>{% empty %}<li class="muted">No permission observations recorded.</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "campaigns/base.html" %}{% load static %}
+{% block title %}Sign in{% endblock %}
+{% block guest %}
+<section class="auth-card">
+  <div class="brand"><img class="brand-mark" width="54" height="54" src="{% static 'campaigns/logo.svg' %}" alt="">
+    <img class="wordmark" src="{% static 'campaigns/wordmark.png' %}" alt="Unknown Electronics"></div>
+  <h1>Management</h1>
+  <form method="post" class="edit-form">
+    {% csrf_token %}
+    {{ form.as_div }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button class="button primary">Sign in</button>
+  </form>
+</section>
+{% endblock %}

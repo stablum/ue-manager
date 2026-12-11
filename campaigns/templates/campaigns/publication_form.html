@@ -1,0 +1,19 @@
+{% extends "campaigns/base.html" %}
+{% block title %}{% if editing %}Edit{% else %}Log{% endif %} publication{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>{% if editing %}Edit{% else %}Log{% endif %} publication</h1></div>
+  <a class="button" href="{% url 'publications' edition.number %}">Cancel</a>
+</header>
+<form method="post" class="edit-form wide-form" novalidate>
+  {% csrf_token %}
+  <div class="overview-grid">
+    <section class="panel"><div class="section-head"><h2>Channel record</h2></div>{{ form.as_div }}</section>
+    <section class="panel"><div class="section-head"><h2>{% if editing %}Shared content{% else %}New content{% endif %}</h2></div>
+      {% if editing %}<p class="muted">Changes here apply to every channel using this content.</p>
+      {% else %}<p class="muted">Fill this in when you aren’t reusing existing content.</p>{% endif %}
+      {{ content_form.as_div }}
+    </section>
+  </div>
+  <button class="button primary">Save publication</button>
+</form>
+{% endblock %}

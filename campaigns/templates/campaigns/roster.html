@@ -1,0 +1,25 @@
+{% extends "campaigns/base.html" %}
+{% block title %}UE {{ edition.number }} lineup{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>Lineup</h1>
+  <p>Manage invitations, confirmations, set times, and artist coverage.</p></div>
+  <a class="button primary" href="{% url 'engagement-new' edition.number %}">Add participant</a>
+</header>
+<div class="roster-grid">
+{% for group in requirements %}
+<section class="panel role-card">
+  <div class="section-head"><div><h2>{{ group.role }}</h2><p>{{ group.confirmed }} confirmed · {{ group.invited }} invited · {{ group.needed }} needed</p></div>
+    <a class="quiet" href="{% url 'requirement-edit' edition.number group.role.slug %}">Edit target</a>
+  </div>
+  <ul class="plain-list">{% for row in group.entries %}
+    <li><div><a href="{% url 'engagement-edit' edition.number row.entry.pk %}">{{ row.entry.person }}</a>
+      {% if row.entry.starts_at %}<small>{{ row.entry.starts_at|date:"j M · H:i" }}</small>{% endif %}
+      {% if row.artist_promo is True %}<small>Featured in published content</small>{% elif row.artist_promo is False %}<small>Artist feature open</small>{% endif %}
+    </div><span class="pill {{ row.entry.status }}">{{ row.entry.get_status_display }}</span></li>
+  {% empty %}<li class="muted">No participants recorded.</li>{% endfor %}</ul>
+  <div class="inline-actions"><a href="{% url 'engagement-new' edition.number %}?role={{ group.role.slug }}">Add participant</a>
+  {% if group.due and group.invited < group.needed %}<span class="muted">Invite by {{ group.due|date:"j M" }}</span>{% endif %}</div>
+</section>
+{% empty %}<p class="empty-note">No roles configured yet.</p>{% endfor %}
+</div>
+{% endblock %}

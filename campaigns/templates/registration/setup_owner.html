@@ -1,0 +1,16 @@
+{% extends "campaigns/base.html" %}{% load static %}
+{% block title %}Create the first account{% endblock %}
+{% block guest %}
+<section class="auth-card">
+  <div class="brand"><img class="brand-mark" width="54" height="54" src="{% static 'campaigns/logo.svg' %}" alt="">
+    <img class="wordmark" src="{% static 'campaigns/wordmark.png' %}" alt="Unknown Electronics"></div>
+  <h1>Create the first account</h1>
+  <form method="post" class="edit-form">
+    {% csrf_token %}
+    <div><label for="id_setup_code">Setup code</label>
+      <input id="id_setup_code" name="setup_code" type="password" autocomplete="off" required></div>
+    {{ form.as_div }}
+    <button class="button primary">Create management account</button>
+  </form>
+</section>
+{% endblock %}

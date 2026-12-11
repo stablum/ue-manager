@@ -1,0 +1,51 @@
+{% extends "campaigns/base.html" %}{% load static %}
+{% block title %}UE {{ edition.number }} poster map{% endblock %}
+{% block head %}<script defer src="{% static 'campaigns/poster-map.js' %}"></script>{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>Poster map</h1>
+  <p>{{ total }} known locations · {{ placed }} placed for this edition</p></div>
+  <a class="button primary" href="{% url 'poster-new' edition.number %}">Add location</a>
+</header>
+<form class="filters" method="get">
+  <label>Search<input type="search" name="q" value="{{ query }}" placeholder="Venue, district or address"></label>
+  <label>Placement status<select name="status">
+    <option value="">All statuses</option>
+    <option value="placed" {% if status_filter == 'placed' %}selected{% endif %}>Placed</option>
+    <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+    <option value="to_ask" {% if status_filter == 'to_ask' %}selected{% endif %}>To ask</option>
+    <option value="contacted" {% if status_filter == 'contacted' %}selected{% endif %}>Contacted</option>
+    <option value="needs_eligibility_check" {% if status_filter == 'needs_eligibility_check' %}selected{% endif %}>Check eligibility</option>
+    <option value="declined" {% if status_filter == 'declined' %}selected{% endif %}>Declined</option>
+    <option value="unavailable" {% if status_filter == 'unavailable' %}selected{% endif %}>Unavailable</option>
+    <option value="unplanned" {% if status_filter == 'unplanned' %}selected{% endif %}>Unplanned</option>
+  </select></label>
+  <button class="button">Filter</button>
+</form>
+<section class="map-panel" aria-label="Amsterdam poster locations">
+  <div class="map-surface" id="poster-map" data-basemap="{% static 'campaigns/amsterdam-map.svg' %}">
+    <svg id="map-svg" aria-label="Map of Amsterdam and poster locations" role="group" viewBox="0 0 1200 800"></svg>
+    <div class="map-controls">
+      <button type="button" id="map-in" aria-label="Zoom in">+</button>
+      <button type="button" id="map-out" aria-label="Zoom out">−</button>
+      <button type="button" id="map-reset">Reset</button>
+    </div>
+    <div id="map-selection" class="map-selection" hidden aria-live="polite">
+      <strong id="map-name"></strong><p id="map-description"></p>
+      <a id="map-link" href="#">Open location</a>
+    </div>
+    <div class="map-credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+  </div>
+  <div class="map-key"><span class="placed">Placed</span><span class="approved">Approved</span><span class="declined">Declined</span><span>Other status</span></div>
+</section>
+{{ points|json_script:"poster-points" }}
+<section class="panel">
+  <div class="section-head"><h2>Locations</h2><span class="muted">{{ listing|length }} in view</span></div>
+  <div class="table-wrap"><table><thead><tr><th>Location</th><th>Address</th><th>Status</th></tr></thead>
+  <tbody>{% for row in listing %}<tr>
+    <th><a id="location-{{ row.location.pk }}" href="{% url 'poster-detail' edition.number row.location.pk %}">{{ row.location }}</a></th>
+    <td>{{ row.location.address }}{% if row.location.district %}<small class="block">{{ row.location.district }}</small>{% endif %}</td>
+    <td><span class="pill {{ row.status }}">{{ row.label }}</span></td>
+  </tr>{% empty %}<tr><td colspan="3">No locations match these filters.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}
