@@ -15,12 +15,12 @@
     <thead><tr><th>When</th><th>By</th><th>Action</th><th>Record</th>{% if not edition %}<th>Edition</th>{% endif %}</tr></thead>
     <tbody>{% for entry in page %}
       <tr>
-        <td>{{ entry.happened_at|date:"j M Y · H:i" }}</td><th>{{ entry.actor_name }}</th>
-        <td>{{ entry.get_action_display }} {{ entry.object_kind|lower }}</td>
-        <td>{{ entry.object_label }}{% for change in entry.changes %}
+        <td data-label="When">{{ entry.happened_at|date:"j M Y · H:i" }}</td><th>{{ entry.actor_name }}</th>
+        <td data-label="Action">{{ entry.get_action_display }} {{ entry.object_kind|lower }}</td>
+        <td data-label="Record">{{ entry.object_label }}{% for change in entry.changes %}
           <small class="block">{{ change.field }}{% if change.before %} · {{ change.before }} → {{ change.after }}{% endif %}</small>
         {% endfor %}</td>
-        {% if not edition %}<td>{% if entry.edition_number %}UE {{ entry.edition_number }}{% else %}Shared{% endif %}</td>{% endif %}
+        {% if not edition %}<td data-label="Edition">{% if entry.edition_number %}UE {{ entry.edition_number }}{% else %}Shared{% endif %}</td>{% endif %}
       </tr>
     {% empty %}<tr><td colspan="{% if edition %}4{% else %}5{% endif %}">No changes match this view.</td></tr>{% endfor %}</tbody>
   </table></div>

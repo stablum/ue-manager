@@ -4,7 +4,7 @@
 {% block content %}
 <header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>Poster map</h1>
   <p>{{ total }} known locations · {{ placed }} placed for this edition</p></div>
-  <a class="button primary" href="{% url 'poster-new' edition.number %}">Add location</a>
+  <a class="button primary" href="{% url 'poster-new' edition.number %}">{% include "campaigns/icon.html" with name="plus" %}Add location</a>
 </header>
 <form class="filters" method="get">
   <label>Search<input type="search" name="q" value="{{ query }}" placeholder="Venue, district or address"></label>
@@ -43,8 +43,8 @@
   <div class="table-wrap"><table><thead><tr><th>Location</th><th>Address</th><th>Status</th></tr></thead>
   <tbody>{% for row in listing %}<tr>
     <th><a id="location-{{ row.location.pk }}" href="{% url 'poster-detail' edition.number row.location.pk %}">{{ row.location }}</a></th>
-    <td>{{ row.location.address }}{% if row.location.district %}<small class="block">{{ row.location.district }}</small>{% endif %}</td>
-    <td><span class="pill {{ row.status }}">{{ row.label }}</span></td>
+    <td data-label="Address">{{ row.location.address }}{% if row.location.district %}<small class="block">{{ row.location.district }}</small>{% endif %}</td>
+    <td data-label="Status"><span class="pill {{ row.status }}">{{ row.label }}</span></td>
   </tr>{% empty %}<tr><td colspan="3">No locations match these filters.</td></tr>{% endfor %}</tbody>
   </table></div>
 </section>

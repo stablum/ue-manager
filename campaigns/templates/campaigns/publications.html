@@ -3,7 +3,7 @@
 {% block content %}
 <header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>Publications</h1>
   <p>Track drafts, submissions, live posts, and their evidence.</p></div>
-  <a class="button primary" href="{% url 'publication-new' edition.number %}{% if filters.channel %}?channel={{ filters.channel|urlencode }}{% endif %}">Log publication</a>
+  <a class="button primary" href="{% url 'publication-new' edition.number %}{% if filters.channel %}?channel={{ filters.channel|urlencode }}{% endif %}">{% include "campaigns/icon.html" with name="plus" %}Log publication</a>
 </header>
 <form class="filters" method="get">
   <label>Search<input type="search" name="q" value="{{ filters.q }}" placeholder="Title, artist or notes"></label>
@@ -22,13 +22,13 @@
       <tr><th><a href="{% url 'publication-edit' edition.number record.pk %}">{{ record.content.title }}</a>
         {% if record.content.featured.all %}<small class="block">{% for participant in record.content.featured.all %}
           {{ participant.person }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}</th>
-        <td>{{ record.channel }}</td><td>{{ record.content.get_format_display }}</td>
-        <td><span class="pill {{ record.status }}">{{ record.get_status_display }}</span></td>
-        <td>{% if record.published_at %}{{ record.published_at|date:"j M Y · H:i" }}
+        <td data-label="Channel">{{ record.channel }}</td><td data-label="Format">{{ record.content.get_format_display }}</td>
+        <td data-label="Status"><span class="pill {{ record.status }}">{{ record.get_status_display }}</span></td>
+        <td data-label="Timing">{% if record.published_at %}{{ record.published_at|date:"j M Y · H:i" }}
           {% elif record.checked_on %}Checked {{ record.checked_on|date:"j M Y" }}
           {% elif record.scheduled_for %}{{ record.scheduled_for|date:"j M Y · H:i" }}
           {% else %}<span class="muted">—</span>{% endif %}</td>
-        <td>{% if record.url %}<a href="{{ record.url }}">Open</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td data-label="Evidence">{% if record.url %}<a href="{{ record.url }}">Open</a>{% else %}<span class="muted">—</span>{% endif %}</td>
       </tr>
     {% empty %}<tr><td colspan="6">No publications match these filters.</td></tr>{% endfor %}</tbody>
   </table></div>

@@ -3,7 +3,7 @@
 {% block content %}
 <header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>Channels</h1>
   <p>Shared publishing destinations and this edition’s activity.</p></div>
-  {% if user.is_staff %}<a class="button" href="{% url 'admin:campaigns_channel_add' %}">Add channel</a>{% endif %}
+  {% if user.is_staff %}<a class="button" href="{% url 'admin:campaigns_channel_add' %}">{% include "campaigns/icon.html" with name="plus" %}Add channel</a>{% endif %}
 </header>
 <form class="filters" method="get">
   <label>Search<input type="search" name="q" value="{{ query }}" placeholder="Channel or workflow"></label>
@@ -21,11 +21,11 @@
         <th><a href="{% url 'publications' edition.number %}?channel={{ row.channel.slug }}">{{ row.channel }}</a>
           {% if row.channel.parent %}<small class="block">{{ row.channel.parent }}</small>{% endif %}
           {% if not row.channel.active %}<small class="block">Inactive</small>{% endif %}</th>
-        <td class="guidance">{{ row.channel.guidance }}
+        <td class="guidance" data-label="Guidance">{{ row.channel.guidance }}
           {% if row.channel.submission_url %}<a class="block" href="{{ row.channel.submission_url }}">Submission route</a>
           {% elif row.channel.homepage %}<a class="block" href="{{ row.channel.homepage }}">Open channel</a>{% endif %}</td>
-        <td>{% if row.last %}<a class="pill {{ row.last.status }}" href="{% url 'publication-edit' edition.number row.last.pk %}">{{ row.last.get_status_display }}</a>{% else %}<span class="muted">No record</span>{% endif %}</td>
-        <td>{% if row.channel.slug == 'posters' %}<a href="{% url 'posters' edition.number %}">View poster map</a>{% else %}{{ row.live }} <span class="muted">/ {{ row.recorded }}</span>{% endif %}</td>
+        <td data-label="Latest recorded">{% if row.last %}<a class="pill {{ row.last.status }}" href="{% url 'publication-edit' edition.number row.last.pk %}">{{ row.last.get_status_display }}</a>{% else %}<span class="muted">No record</span>{% endif %}</td>
+        <td data-label="Published">{% if row.channel.slug == 'posters' %}<a href="{% url 'posters' edition.number %}">View poster map</a>{% else %}{{ row.live }} <span class="muted">/ {{ row.recorded }}</span>{% endif %}</td>
       </tr>
     {% endfor %}</tbody>
   </table></div>

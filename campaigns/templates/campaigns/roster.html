@@ -3,7 +3,7 @@
 {% block content %}
 <header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>Lineup</h1>
   <p>Manage invitations, confirmations, set times, and artist coverage.</p></div>
-  <a class="button primary" href="{% url 'engagement-new' edition.number %}">Add participant</a>
+  <a class="button primary" href="{% url 'engagement-new' edition.number %}">{% include "campaigns/icon.html" with name="plus" %}Add participant</a>
 </header>
 <div class="roster-grid">
 {% for group in requirements %}
