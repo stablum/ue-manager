@@ -175,6 +175,24 @@ class TeamWorkflowTests(TestCase):
         self.editor = users.create_user("test-editor")
         self.client.force_login(self.owner)
 
+    def test_owner_deactivates_editor_in_admin(self):
+        session = Client()
+        session.force_login(self.editor)
+        url = reverse("admin:auth_user_change", args=[self.editor.pk])
+        joined = timezone.localtime(self.editor.date_joined)
+        response = self.client.post(url, {
+            "username": self.editor.username, "_save": "Save",
+            "date_joined_0": joined.date().isoformat(),
+            "date_joined_1": joined.strftime("%H:%M:%S"),
+        })
+        self.assertRedirects(response, reverse("admin:auth_user_changelist"))
+        self.editor.refresh_from_db()
+        self.assertFalse(self.editor.is_active)
+        change = ActivityEntry.objects.get(object_kind="User", object_id=self.editor.pk)
+        self.assertEqual(change.actor, self.owner)
+        self.assertEqual(change.changes, [{"field": "Active", "before": "True", "after": "False"}])
+        self.assertRedirects(session.get(reverse("activity")), reverse("login") + "?next=" + reverse("activity"))
+
     def test_owner_issues_scoped_invite_with_one_use(self):
         response = self.client.post(reverse("team-invites"), {"label": "Test group", "seats": 1, "expires_in": 7})
         invite = TeamInvite.objects.get()

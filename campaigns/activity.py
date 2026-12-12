@@ -63,7 +63,8 @@ def changes_for(instance, previous):
         value = getattr(instance, field.attname)
         if field.attname not in previous or previous[field.attname] == value:
             continue
-        entry = {"field": capfirst(field.verbose_name)}
+        # Django's user field labels can be lazy translations. Store plain text in JSON.
+        entry = {"field": capfirst(str(field.verbose_name))}
         if field.name in STATUS_FIELDS:
             choices = dict(field.flatchoices)
             entry["before"] = str(choices.get(previous[field.attname], previous[field.attname]))
