@@ -1,0 +1,1 @@
+<small class="block assignment">{% if row.task %}<a href="{% url 'task-edit' row.task.pk %}">{{ row.task.assignee|default:"Unassigned" }} · {{ row.task.get_status_display }}</a>{% else %}<a href="{% url 'assign' edition.number kind source %}">Assign</a>{% endif %}</small>

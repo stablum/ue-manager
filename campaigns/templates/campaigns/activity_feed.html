@@ -6,7 +6,9 @@
   <h1>Activity</h1><p>Who changed what, and when.</p></div>
   {% if edition %}<a class="button" href="{% url 'activity' %}">All activity</a>{% endif %}
 </header>
+{% if actor %}<p>Changes by {{ actor }} · <a href="{% url 'activity' %}">Clear filter</a></p>{% endif %}
 <form class="filters" method="get">
+  <input type="hidden" name="actor" value="{{ actor }}">
   <label>Search<input type="search" name="q" value="{{ query }}" placeholder="Person or record"></label>
   <button class="button">Filter</button>
 </form>
@@ -27,9 +29,9 @@
 </section>
 {% if page.has_other_pages %}
 <nav class="actions" aria-label="Activity pages">
-  {% if page.has_previous %}<a class="button" href="?page={{ page.previous_page_number }}&amp;q={{ query|urlencode }}">Previous</a>{% endif %}
+  {% if page.has_previous %}<a class="button" href="?page={{ page.previous_page_number }}&amp;actor={{ actor|urlencode }}&amp;q={{ query|urlencode }}">Previous</a>{% endif %}
   <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="button" href="?page={{ page.next_page_number }}&amp;q={{ query|urlencode }}">Next</a>{% endif %}
+  {% if page.has_next %}<a class="button" href="?page={{ page.next_page_number }}&amp;actor={{ actor|urlencode }}&amp;q={{ query|urlencode }}">Next</a>{% endif %}
 </nav>
 {% endif %}
 {% endblock %}

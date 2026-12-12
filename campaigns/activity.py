@@ -9,7 +9,7 @@ from . import models
 
 
 request_actor = ContextVar("campaign_activity_actor", default=None)
-STATUS_FIELDS = {"status", "permission", "state", "outcome", "scope", "format", "is_active", "is_staff", "is_superuser"}
+STATUS_FIELDS = {"status", "permission", "state", "outcome", "scope", "format", "is_active", "is_staff", "is_superuser", "priority", "assignee", "due"}
 SYSTEM_FIELDS = {"id", "updated_at", "updated_on", "source_key", "source_id"}
 
 
@@ -67,6 +67,11 @@ def changes_for(instance, previous):
         entry = {"field": capfirst(str(field.verbose_name))}
         if field.name in STATUS_FIELDS:
             choices = dict(field.flatchoices)
+            if field.name == "assignee":
+                choices = {None: "Unassigned"}
+                choices.update(get_user_model().objects.filter(
+                    pk__in=[previous[field.attname], value],
+                ).values_list("pk", "username"))
             entry["before"] = str(choices.get(previous[field.attname], previous[field.attname]))
             entry["after"] = str(choices.get(value, value))
         changes.append(entry)
@@ -136,7 +141,7 @@ def content_credits_changed(sender, instance, action, reverse, pk_set, **kwargs)
 
 def connect_activity_signals():
     tracked = [
-        models.Edition, models.Channel, models.Content, models.Publication, models.Person, models.Role,
+        models.Task, models.Edition, models.Channel, models.Content, models.Publication, models.Person, models.Role,
         models.RoleRequirement, models.Engagement, models.SetRecording, models.PlaybookItem, models.PlaybookDecision,
         models.PosterLocation, models.PosterTarget, models.PosterVisit, models.PosterPermission, get_user_model(),
     ]

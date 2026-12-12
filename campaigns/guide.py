@@ -22,10 +22,21 @@ def guide_paths(edition, source):
                  reverse("overview", args=[number])),
             ],
         },
+        "tasks": {
+            "label": "Share the work",
+            "icon": "checklist",
+            "example": "Assign a listing to one person. They can set Waiting for reply after submitting it. Completing a task closes the assignment. A listing counts as covered only when you log a published or verified post.",
+            "steps": [
+                ("checklist", "Pick a reminder", "Choose Assign beside a channel or participant. Open an existing assignment to see who is handling it.", reverse("checklist", args=[number])),
+                ("plus", "Create a task", "Give other work a title, owner, due date and priority. Choose Organization-wide for shared work.", reverse("task-new", query={"ue": number})),
+                ("lineup", "Find your tasks", "My tasks includes every edition. Filter by status or switch to Entire team to review assignments.", reverse("tasks", query={"ue": number})),
+                ("activity", "Record the outcome", "Use Quick actions to log the actual post, visit or reply. Mark the task complete in My tasks.", reverse("quick", args=[number])),
+            ],
+        },
         "lineup": {
             "label": "Book the lineup",
             "icon": "lineup",
-            "example": "A musician who confirms a set still needs a feature. In the publication form, tick Artist spotlight and select them under Featured. Publishing that post closes their reminder.",
+            "example": "A musician who confirms a set still needs a feature. Under More details, tick Artist spotlight and select them under Featured. Publishing that post closes their reminder.",
             "steps": [
                 ("lineup", "Set role targets", "Use Edit target to set how many musicians, visual artists or crew members you need.",
                  reverse("roster", args=[number])),
@@ -46,7 +57,7 @@ def guide_paths(edition, source):
                  reverse("posters", args=[number])),
                 ("edit", "Check permission", "Read the venue history. Log permission for this edition or across editions as appropriate.",
                  reverse("posters", args=[number])),
-                ("plus", "Log a visit", "Choose Log a visit on the venue page. Enter the outcome, date and quantities.",
+                ("plus", "Log a visit", "Tap an outcome on the venue page to log a visit now. Choose Detailed visit for other dates or quantities.",
                  reverse("posters", args=[number])),
                 ("activity", "Check the result", "Placed locations appear on the map. Activity shows who logged the change and when.",
                  reverse("edition-activity", args=[number])),

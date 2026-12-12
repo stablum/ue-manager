@@ -10,8 +10,8 @@
   <div class="table-wrap"><table>
     <thead><tr><th>Channel</th><th>Format</th>{% if not optional %}<th>Target date</th>{% endif %}<th>Status</th><th>Action</th></tr></thead>
     <tbody>{% for row in items %}
-      <tr>
-        <th>{{ row.item.channel }}</th><td data-label="Format">{{ row.item.get_format_display }}</td>
+      <tr id="item-{{ row.item.pk }}">
+        <th>{{ row.item.channel }}{% include "campaigns/assignment.html" with kind="checklist" source=row.item.pk %}</th><td data-label="Format">{{ row.item.get_format_display }}</td>
         {% if not optional %}<td data-label="Target date">{% if row.due %}{{ row.due|date:"j M Y" }}{% else %}{{ row.item.days_before }} days before{% endif %}</td>{% endif %}
         <td data-label="Status">{% if row.progress and not row.decision %}<span class="pill {% if row.complete %}verified{% endif %}">{{ row.progress }}</span>
         {% elif row.complete %}<span class="pill verified">Covered</span>

@@ -13,6 +13,7 @@
   </div>
   <ul class="plain-list">{% for row in group.entries %}
     <li><div><a href="{% url 'engagement-edit' edition.number row.entry.pk %}">{{ row.entry.person }}</a>
+      {% include "campaigns/assignment.html" with kind="lineup" source=row.entry.pk %}
       {% if row.entry.starts_at %}<small>{{ row.entry.starts_at|date:"j M · H:i" }}</small>{% endif %}
       {% if row.artist_promo is True %}<small>Featured in published content</small>{% elif row.artist_promo is False %}<small>Artist feature open</small>{% endif %}
     </div><span class="pill {{ row.entry.status }}">{{ row.entry.get_status_display }}</span></li>

@@ -1,0 +1,10 @@
+{% extends "campaigns/base.html" %}
+{% block title %}People{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="context">Organization</p><h1>People</h1><p>Artists and contributors across editions. Open a role to update the invitation.</p></div>
+{% if edition %}<a class="button" href="{% url 'engagement-new' edition.number %}">Add to UE {{ edition.number }}</a>{% endif %}</header>
+<form class="filters"><input type="hidden" name="ue" value="{{ edition.number }}"><label>Search by name<input type="search" name="q" value="{{ query }}"></label><button class="button">Search</button></form>
+<section class="panel"><ul class="plain-list">{% for person in people %}<li><div><strong>{{ person }}</strong>
+<div class="inline-actions">{% for entry in person.engagements.all %}<a href="{% url 'engagement-edit' entry.edition.number entry.pk %}">UE {{ entry.edition.number }} · {{ entry.role }} · {{ entry.get_status_display }}</a>{% endfor %}</div></div></li>
+{% empty %}<li>No matching people.</li>{% endfor %}</ul></section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "campaigns/base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="context">Organization</p><h1>{% if scope == 'mine' %}My tasks{% else %}Team tasks{% endif %}</h1>
+<p>Assign work here or use Assign on the checklist and lineup. Everyone on the team can see and update tasks.</p></div>
+<a class="button primary" href="{% url 'task-new' %}?ue={{ edition.number }}">+ New task</a></header>
+<form class="filters task-filters">
+<input type="hidden" name="ue" value="{{ edition.number }}">
+<label>Show<select name="scope">
+<option value="mine" {% if scope == "mine" %}selected{% endif %}>My tasks</option>
+<option value="all" {% if scope == "all" %}selected{% endif %}>Entire team</option>
+<option value="free" {% if scope == "free" %}selected{% endif %}>Unassigned</option>
+{% if edition %}<option value="edition" {% if scope == "edition" %}selected{% endif %}>UE {{ edition.number }} · all tasks</option>{% endif %}
+</select></label>
+<label>Status<select name="status"><option value="">All open</option>
+<option value="late" {% if status == "late" %}selected{% endif %}>Overdue</option>
+<option value="week" {% if status == "week" %}selected{% endif %}>Due in 7 days</option>
+{% for key,label in statuses %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+</select></label><button class="button">Filter</button>
+<a href="?scope=all&amp;ue={{ edition.number }}">All team tasks</a>{% if edition %}<a href="{% url 'edition-guide' edition.number %}?topic=tasks">How assignments work</a>{% endif %}</form>
+<section class="panel"><div class="table-wrap"><table>
+<thead><tr><th>Task</th><th>Assigned to</th><th>Due</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead>
+<tbody>{% for task in tasks %}
+<tr><th><a href="{% url 'task-edit' task.pk %}">{{ task.title }}</a><small class="block">{% if task.edition %}UE {{ task.edition.number }}{% else %}Organization{% endif %}</small></th>
+<td data-label="Assigned to">{{ task.assignee|default:"Unassigned" }}{% if task.assignee and not task.assignee.is_active %} (inactive){% endif %}</td>
+<td data-label="Due" {% if task.due and task.due < today and task.status != 'done' %}class="overdue"{% endif %}>{{ task.due|date:"j M Y"|default:"No date" }}</td>
+<td data-label="Priority" {% if task.priority == 1 %}class="overdue"{% endif %}>{{ task.get_priority_display }}</td>
+<td data-label="Status">{{ task.get_status_display }}</td>
+<td data-label="Action"><div class="inline-actions"><a href="{% url 'task-edit' task.pk %}">Edit</a>
+{% if task.status != "done" %}<form method="post" action="{% url 'task-finish' task.pk %}?{{ request.GET.urlencode }}">{% csrf_token %}<button class="button">Complete</button></form>{% endif %}</div></td></tr>
+{% empty %}<tr><td colspan="6">No tasks match these filters. <a href="?scope=free&amp;ue={{ edition.number }}">Find unassigned work</a></td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

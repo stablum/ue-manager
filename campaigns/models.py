@@ -323,6 +323,7 @@ class PosterTarget(models.Model):
         PROSPECT = "to_ask", "To ask"
         CHECK = "needs_eligibility_check", "Check eligibility"
         CONTACTED = "contacted", "Contacted"
+        RETURN = "return", "Come back later"
         APPROVED = "approved", "Approved"
         DECLINED = "declined", "Declined"
         UNAVAILABLE = "unavailable", "Unavailable"
@@ -441,3 +442,40 @@ class ActivityEntry(models.Model):
             models.Index(fields=["edition_number", "-happened_at"]),
             models.Index(fields=["poster_location_id", "-happened_at"]),
         ]
+
+
+class Task(models.Model):
+    class Status(models.TextChoices):
+        OPEN = "open", "To do"
+        STARTED = "started", "In progress"
+        WAITING = "waiting", "Waiting for reply"
+        DONE = "done", "Completed"
+
+    class Priority(models.IntegerChoices):
+        HIGH = 1, "High"
+        NORMAL = 2, "Normal"
+        LOW = 3, "Low"
+
+    title = models.CharField(max_length=200)
+    edition = models.ForeignKey(Edition, on_delete=models.PROTECT, null=True, blank=True, related_name="tasks")
+    assignee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    due = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=10, choices=Status, default=Status.OPEN)
+    priority = models.PositiveSmallIntegerField(choices=Priority, default=Priority.NORMAL)
+    notes = models.TextField(blank=True)
+    item = models.ForeignKey(PlaybookItem, on_delete=models.PROTECT, null=True, blank=True)
+    engagement = models.OneToOneField(Engagement, on_delete=models.PROTECT, null=True, blank=True)
+
+    class Meta:
+        ordering = [F("due").asc(nulls_last=True), "priority", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["edition", "item"], name="task_per_checklist_item"),
+            models.CheckConstraint(
+                condition=Q(item=None, engagement=None) | (
+                    Q(edition__isnull=False) & (Q(item=None) | Q(engagement=None))
+                ), name="task_link_requires_edition",
+            ),
+        ]
+
+    def __str__(self):
+        return self.title

@@ -1,0 +1,6 @@
+{% extends "campaigns/base.html" %}
+{% block title %}All editions{% endblock %}
+{% block content %}
+<header class="page-header"><h1>All editions</h1><a class="button primary" href="{% url 'edition-new' %}">+ New edition</a></header>
+<section class="panel"><ul class="plain-list">{% for event in editions %}<li><div><a href="{% url 'overview' event.number %}">{{ event }}</a><small>{{ event.starts_at|date:"j M Y"|default:"Date to be set" }} · {{ event.venue }}</small></div><span class="pill">{{ event.get_state_display }}</span></li>{% empty %}<li>No editions yet.</li>{% endfor %}</ul></section>
+{% endblock %}

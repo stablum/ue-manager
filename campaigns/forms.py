@@ -39,6 +39,7 @@ class ContentForm(forms.ModelForm):
 
     def __init__(self, *args, edition, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["notes"].label = "Shared content notes"
         self.source = previous_edition(edition)
         artist = self.fields["recording_artist"]
         artist.queryset = recording_artists(self.source)
@@ -91,6 +92,7 @@ class PublicationForm(forms.ModelForm):
 
     def __init__(self, *args, edition, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["notes"].label = "Channel notes"
         if self.instance.pk:
             del self.fields["existing_content"]
         else:
@@ -179,7 +181,7 @@ class PosterTargetForm(forms.ModelForm):
 
 class PosterVisitForm(forms.ModelForm):
     outcome = forms.ChoiceField(choices=[
-        ("placed", "Placed"), ("approved", "Approved"), ("declined", "Declined"),
+        ("placed", "Placed"), ("return", "Come back later"), ("approved", "Approved"), ("declined", "Declined"),
         ("unavailable", "Unavailable"), ("check", "Checked / no decision"), ("removed", "Removed"),
     ])
 

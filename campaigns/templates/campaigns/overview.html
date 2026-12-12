@@ -5,11 +5,11 @@
   <h1>Overview</h1>
   <div class="actions">
     <a class="button" href="{% url 'edition-edit' edition.number %}">{% include "campaigns/icon.html" with name="edit" %}Edit edition</a>
-    <a class="button primary" href="{% url 'publication-new' edition.number %}">{% include "campaigns/icon.html" with name="plus" %}Log publication</a>
+    <a class="button primary" href="{% url 'quick' edition.number %}">{% include "campaigns/icon.html" with name="plus" %}Quick actions</a>
   </div>
 </header>
 <section class="hero">
-  <p class="state {{ edition.state }}">{{ edition.get_state_display }}</p>
+  <p class="state {{ edition.state }}">{{ edition.get_state_display }}{% if days_left == 0 %} · Today{% elif days_left > 0 %} · {{ days_left }} day{{ days_left|pluralize }} to go{% endif %}</p>
   <h2>Unknown Electronics <span>{{ edition.number }}</span></h2>
   <div class="event-details">
     <span>{% include "campaigns/icon.html" with name="calendar" %}{% if edition.starts_at %}{{ edition.starts_at|date:"D, j M Y · H:i" }}{% else %}Date to be set{% endif %}</span>
@@ -20,6 +20,33 @@
     {% if edition.tickets_url %}<a href="{{ edition.tickets_url }}">Ticket page {% include "campaigns/icon.html" with name="external" %}</a>{% endif %}
   </div>{% endif %}
 </section>
+{% if edition.state != 'archived' %}
+<section class="panel next-up">
+  <div class="section-head"><h2>Up next</h2><div class="inline-actions">
+    <a href="{% url 'tasks' %}?scope=edition&amp;ue={{ edition.number }}">Team tasks</a>
+    <a href="{% url 'task-new' %}?ue={{ edition.number }}">+ New task</a></div>
+  </div>
+  <div class="signals">
+    <a href="{% url 'tasks' %}?scope=edition&amp;ue={{ edition.number }}&amp;status=late"><strong {% if late %}class="overdue"{% endif %}>{{ late }}</strong>Overdue tasks</a>
+    <a href="{% url 'tasks' %}?scope=edition&amp;ue={{ edition.number }}&amp;status=week"><strong>{{ due_week }}</strong>Due in 7 days</a>
+    <a href="{% url 'roster' edition.number %}"><strong>{{ invited }}</strong>Invites awaiting replies</a>
+    <a href="{% url 'recordings' edition.number %}"><strong>{{ permissions }}</strong>Set permissions open</a>
+    <a href="{% url 'posters' edition.number %}?status=approved"><strong>{{ approved }}</strong>Ready for posters</a>
+  </div>
+  {% if reviews %}<a class="block overdue" href="{% url 'recordings' edition.number %}">Review permission on {{ reviews }} released set{{ reviews|pluralize }} →</a>{% endif %}
+  <ul class="plain-list priorities">
+    {% for task in mine %}<li><a href="{% url 'task-edit' task.pk %}"><small>Your task · {{ task.get_status_display }}</small>{{ task.title }}</a>
+    <span {% if task.due and task.due < today %}class="overdue"{% endif %}>{{ task.due|date:"j M"|default:"No date" }}</span></li>
+    {% empty %}
+    {% if invited or permissions or approved %}
+    {% if invited %}<li><a href="{% url 'quick' edition.number %}#contacts">Follow up on invitations →</a></li>{% endif %}
+    {% if permissions %}<li><a href="{% url 'recordings' edition.number %}">Review artist replies for previous sets →</a></li>{% endif %}
+    {% if approved %}<li><a href="{% url 'posters' edition.number %}?status=approved">Plan a route to approved venues →</a></li>{% endif %}
+    {% else %}<li><a href="{% url 'checklist' edition.number %}">Review the checklist and assign work →</a></li>{% endif %}
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 <div class="stats">
   <a class="stat" href="{% url 'publications' edition.number %}">
     <span>{% include "campaigns/icon.html" with name="publications" %}Published</span>

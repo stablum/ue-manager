@@ -1,0 +1,12 @@
+{% extends "campaigns/base.html" %}
+{% block title %}Task{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="context">Team tasks</p><h1>{% if task.pk %}Edit task{% else %}New task{% endif %}</h1></div>
+<div class="actions"><a href="{% url 'tasks' %}?ue={{ edition.number }}">My tasks</a>
+<a class="button" href="{% url 'tasks' %}?scope=all&amp;ue={{ edition.number }}">Team tasks</a></div></header>
+{% if task.item or task.engagement %}
+<div class="flash">{% if task.item %}<a href="{% url 'checklist' edition.number %}?show=all#item-{{ task.item.pk }}">{{ task.item }} ↗</a>
+{% else %}<a href="{% url 'engagement-edit' edition.number task.engagement_id %}">{{ task.engagement }} ↗</a>{% endif %}
+<p>Completing this task closes the assignment. Record the actual outcome separately using the link above.</p></div>{% endif %}
+<form method="post" class="panel edit-form">{% csrf_token %}{{ form.as_div }}<button class="button primary">Save task</button></form>
+{% endblock %}

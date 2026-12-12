@@ -1,4 +1,5 @@
 from collections import Counter, defaultdict
+from datetime import timedelta
 from hashlib import sha256
 from itertools import groupby
 
@@ -19,7 +20,7 @@ from . import forms
 from .guide import guide_paths
 from .models import (
     ActivityEntry, Channel, Content, Edition, Engagement, Format, PlaybookDecision, PlaybookItem,
-    PosterLocation, PosterTarget, Publication, Role, RoleRequirement, SetRecording,
+    PosterLocation, PosterTarget, Publication, Role, RoleRequirement, SetRecording, Task,
 )
 from .services import (
     LIVE, PLACED, SET_PLATFORMS, create_role_requirements, current_permissions, previous_edition,
@@ -95,10 +96,22 @@ def overview(request, number):
     edition = get_object_or_404(Edition, number=number)
     checklist, roster, artists = schedule(edition)
     open_items = [item for item in checklist if not (item["optional"] or item["complete"] or item["decision"])]
+    today = timezone.localdate()
+    week = today + timedelta(days=6)
+    assignments = edition.tasks.exclude(status=Task.Status.DONE).select_related("assignee")
+    mine = assignments.filter(assignee=request.user)
+    sets = recording_rows(edition, previous_edition(edition))
     outstanding_roles = [role for role in roster if role["needed"] > role["invited"]]
     publications = Publication.objects.filter(content__edition=edition).select_related("channel", "content")
     return edition_page(
         request, edition, "campaigns/overview.html", section="overview",
+        days_left=(timezone.localtime(edition.starts_at).date() - today).days if edition.starts_at else None,
+        mine=mine[:4], today=today, due_week=assignments.filter(due__range=(today, week)).count(),
+        late=assignments.filter(due__lt=today).count(),
+        invited=edition.engagements.filter(status=Engagement.Status.INVITED).count(),
+        approved=edition.poster_targets.filter(status=PosterTarget.Status.APPROVED).count(),
+        permissions=sum(row["permission"] in ("unknown", "requested") for row in sets),
+        reviews=sum(row["review"] for row in sets),
         open_items=open_items[:6], role_gaps=outstanding_roles, recent=publications[:6],
         open_count=len(open_items), overdue_count=sum(item["overdue"] for item in open_items),
         published_count=publications.filter(status__in=LIVE).count(),
@@ -111,6 +124,9 @@ def overview(request, number):
 def checklist(request, number):
     edition = get_object_or_404(Edition, number=number)
     items, roster, artists = schedule(edition)
+    tasks = {task.item_id: task for task in edition.tasks.filter(item__isnull=False).select_related("assignee")}
+    for row in items:
+        row["task"] = tasks.get(row["item"].pk)
     show = request.GET.get("show", "open")
     if show != "all":
         items = [row for row in items if not (row["complete"] or row["decision"])]
@@ -286,10 +302,16 @@ def edit_publication(request, number, pk=None):
     values = request.POST if request.method == "POST" else None
     channel = Channel.objects.filter(slug=request.GET.get("channel", "")).first()
     recording = content.recording
+    quick = request.GET.get("quick") if not pk else None
+    initial = {"channel": channel}
+    if quick == "post":
+        initial.update(status="published", published_at=timezone.now())
+    elif quick == "listing":
+        initial["status"] = "submitted"
     form = forms.PublicationForm(values, edition=edition, instance=publication,
-                                 initial={"channel": channel} if not pk else None)
+                                 initial=initial if not pk else None)
     content_form = forms.ContentForm(values, edition=edition, instance=content, prefix="content",
-                                    initial={"format": request.GET.get("format"),
+                                    initial={"format": "listing" if quick == "listing" else request.GET.get("format"),
                                              "artist_spotlight": bool(request.GET.getlist("featured")),
                                              "featured": request.GET.getlist("featured")} if not pk else None)
     if request.method == "POST" and form.is_valid():
@@ -307,7 +329,7 @@ def edit_publication(request, number, pk=None):
             except IntegrityError:
                 form.add_error("channel", "This content is already recorded on that channel.")
     return edition_page(request, edition, "campaigns/publication_form.html", section="publications",
-                        form=form, content_form=content_form, editing=publication,
+                        form=form, content_form=content_form, editing=publication, quick=quick,
                         set_artist=recording.artist if recording else None, recording=recording)
 
 
@@ -316,9 +338,10 @@ def roster(request, number):
     edition = get_object_or_404(Edition, number=number)
     _, requirements, artists = schedule(edition)
     artist_status = {row["engagement"].pk: row["complete"] for row in artists}
+    tasks = {task.engagement_id: task for task in edition.tasks.filter(engagement__isnull=False).select_related("assignee")}
     for requirement in requirements:
         requirement["entries"] = [
-            {"entry": person, "artist_promo": artist_status.get(person.pk)}
+            {"entry": person, "task": tasks.get(person.pk), "artist_promo": artist_status.get(person.pk)}
             for person in requirement["people"]
         ]
     return edition_page(request, edition, "campaigns/roster.html", section="roster", requirements=requirements)
@@ -329,8 +352,11 @@ def edit_engagement(request, number, pk=None):
     edition = get_object_or_404(Edition, number=number)
     engagement = get_object_or_404(edition.engagements, pk=pk) if pk else None
     role = Role.objects.filter(slug=request.GET.get("role", "")).first()
+    initial = {} if pk else {"role": role}
+    if request.GET.get("contact") and (not engagement or engagement.status == Engagement.Status.PROPOSED):
+        initial.update(status="invited", invited_on=timezone.localdate())
     form = forms.EngagementForm(request.POST if request.method == "POST" else None,
-                                edition=edition, instance=engagement, initial={"role": role} if not pk else None)
+                                edition=edition, instance=engagement, initial=initial)
     saved = save_form(request, form, "roster", number=number)
     return saved or edition_page(request, edition, "campaigns/form.html", form=form, back="roster",
                                 title="Edit participant" if engagement else "Add participant")
@@ -415,11 +441,25 @@ def poster_detail(request, number, pk):
 def log_visit(request, number, pk):
     edition = get_object_or_404(Edition, number=number)
     location = get_object_or_404(PosterLocation, pk=pk)
-    form = forms.PosterVisitForm(request.POST if request.method == "POST" else None,
+    quick = request.POST.get("quick")
+    values = request.POST if request.method == "POST" else None
+    if quick:
+        if quick not in ("placed", "declined", "return"):
+            raise Http404
+        now = timezone.now()
+        today = timezone.localdate(now)
+        values = {"outcome": quick, "visited_on": today, "visited_at": now,
+                  "recorded_on": today, "notes": request.POST.get("notes", "")}
+    form = forms.PosterVisitForm(values,
                                 initial={"recorded_on": timezone.localdate()})
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             target, _ = PosterTarget.objects.select_for_update().get_or_create(edition=edition, location=location)
+            if quick and target.status == quick and target.visits.filter(
+                outcome=quick, visited_at__gte=now - timedelta(seconds=10), notes=values["notes"],
+            ).exists():
+                messages.info(request, "This visit was just recorded.")
+                return redirect("poster-detail", number=number, pk=pk)
             visit = form.save(commit=False)
             visit.target = target
             visit.save()

@@ -1,0 +1,20 @@
+{% extends "campaigns/base.html" %}
+{% block title %}Quick actions{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="context">UE {{ edition.number }} · {{ edition.get_state_display }}</p><h1>Quick actions</h1>
+<p>Choose what you did. Saving a record doesn’t send a message or publish anything.</p></div>
+<a class="button" href="{% url 'edition-guide' edition.number %}">Visual guide</a></header>
+<div class="quick-grid">
+{% for icon,title,detail,link in actions %}
+<a class="panel" href="{{ link }}"><span class="step-icon">{% include "campaigns/icon.html" with name=icon %}</span><div><h2>{{ title }}</h2><small>{{ detail }}</small></div>{% include "campaigns/icon.html" with name="arrow" %}</a>
+{% endfor %}
+</div>
+<section class="panel" id="contacts">
+<div class="section-head"><h2>Artist and crew contacts</h2><a href="{% url 'engagement-new' edition.number %}?contact=1">+ New invitation</a></div>
+<p class="muted">Choose someone to record an invitation or update their reply.</p>
+<ul class="plain-list">{% for person in contacts %}
+<li><div><a href="{% url 'engagement-edit' edition.number person.pk %}?contact=1">{{ person }}</a>
+{% if person.task %}<small>Assigned to {{ person.task.assignee|default:"nobody" }} · {{ person.task.get_status_display }}</small>{% endif %}</div>
+<a href="{% url 'engagement-edit' edition.number person.pk %}?contact=1">{{ person.get_status_display }} →</a></li>
+{% empty %}<li>Use New invitation to record your first contact.</li>{% endfor %}</ul></section>
+{% endblock %}

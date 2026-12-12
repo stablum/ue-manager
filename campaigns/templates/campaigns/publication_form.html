@@ -1,9 +1,9 @@
 {% extends "campaigns/base.html" %}{% load static %}
 {% block head %}<script defer src="{% static 'campaigns/publication.js' %}"></script>{% endblock %}
-{% block title %}{% if editing %}Edit{% else %}Log{% endif %} publication{% endblock %}
+{% block title %}{% if editing %}Edit publication{% elif quick == 'post' %}Log a post{% elif quick == 'listing' %}Log a listing{% else %}Log publication{% endif %}{% endblock %}
 {% block content %}
-<header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>{% if editing %}Edit{% else %}Log{% endif %} publication</h1></div>
-  <a class="button" href="{% if set_artist %}{% url 'recordings' edition.number %}{% else %}{% url 'publications' edition.number %}{% endif %}">Cancel</a>
+<header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>{% if editing %}Edit publication{% elif quick == 'post' %}Log a post{% elif quick == 'listing' %}Log a listing{% else %}Log publication{% endif %}</h1></div>
+  <a class="button" href="{% if set_artist %}{% url 'recordings' edition.number %}{% else %}{% if quick %}{% url 'quick' edition.number %}{% else %}{% url 'publications' edition.number %}{% endif %}{% endif %}">Cancel</a>
 </header>
 {% if set_artist %}
 <div class="flash">Permission for {{ set_artist }} · <span class="pill {% if recording.permission == 'granted' %}verified{% else %}warn{% endif %}">{{ recording.get_permission_display|default:"Unknown" }}</span>
@@ -11,16 +11,34 @@
   <a href="{% url 'recordings' edition.number %}">View recordings</a>
 </div>
 {% endif %}
-<form method="post" class="edit-form wide-form" novalidate>
-  {% csrf_token %}
-  <div class="overview-grid">
-    <section class="panel"><div class="section-head"><h2>Channel record</h2></div>{{ form.as_div }}</section>
-    <section class="panel"><div class="section-head"><h2>{% if editing %}Shared content{% else %}New content{% endif %}</h2></div>
-      {% if editing %}<p class="muted">Changes here apply to every channel using this content.</p>
-      {% else %}<p class="muted">Fill this in when you aren’t reusing existing content.</p>{% endif %}
-      {{ content_form.as_div }}
-    </section>
+<form method="post" class="panel edit-form publish" {% if quick == "post" and not form.is_bound %}data-instant{% endif %} novalidate>
+  {% csrf_token %}{{ form.non_field_errors }}{% if not form.existing_content.value %}{{ content_form.non_field_errors }}{% endif %}
+  <p class="muted">This records your work in the manager. It won’t post anything online.</p>
+  {% if not editing %}
+  <details {% if form.existing_content.value or form.existing_content.errors %}open{% endif %}>
+    <summary>Reusing a post on another channel?</summary>
+    {{ form.existing_content.as_field_group }}
+  </details>
+  {% else %}<p class="muted">Changes to title, format or artists apply to every channel sharing this content.</p>{% endif %}
+  <div class="pair"><div>{{ form.channel.as_field_group }}</div><div>{{ form.status.as_field_group }}</div></div>
+  <div id="piece">
+    <div class="pair"><div>{{ content_form.format.as_field_group }}</div><div>{{ content_form.title.as_field_group }}</div></div>
+    {% if content_form.recording_artist %}<div>{{ content_form.recording_artist.as_field_group }}</div>{% endif %}
   </div>
+  <div class="pair">
+    <div data-when="scheduled">{{ form.scheduled_for.as_field_group }}</div>
+    <div data-when="published verified">{{ form.published_at.as_field_group }}</div>
+    <div>{{ form.url.as_field_group }}</div>
+  </div>
+  <details {% if form.checked_on.errors or form.notes.errors or content_form.errors or content_form.featured.value or content_form.artist_spotlight.value or content_form.notes.value or form.notes.value or form.checked_on.value %}open{% endif %}>
+    <summary>More details · artists, verification and notes</summary>
+    <div id="credits">
+      <div>{{ content_form.artist_spotlight.as_field_group }}</div>
+      <div>{{ content_form.featured.as_field_group }}</div>
+      <div>{{ content_form.notes.as_field_group }}</div>
+    </div>
+    <div>{{ form.checked_on.as_field_group }}</div><div>{{ form.notes.as_field_group }}</div>
+  </details>
   <button class="button primary">Save publication</button>
 </form>
 {% endblock %}

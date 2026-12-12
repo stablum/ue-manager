@@ -1,6 +1,6 @@
 # Unknown Electronics Management
 
-Editions are the organizing unit. The first workflows cover invitations and lineups, campaign checklists, online publications, and Amsterdam poster placements.
+Organize Unknown Electronics events, assign work across editions and track the team’s progress on invitations, releases, online promotion and poster visits.
 
 ## Screenshots
 
@@ -11,6 +11,18 @@ Shown with demo data.
 See published activity, open checklist items, artist coverage, and poster placements for an edition.
 
 ![Dark-mode edition dashboard showing publication counts, checklist gaps, artist coverage, and poster placements](docs/screenshots/overview.jpg)
+
+### Quick actions
+
+Choose what happened. Log a post or listing, update an invitation or recording permission, record a visit or close a task.
+
+![Quick actions and artist contacts for a demo edition](docs/screenshots/quick.jpg)
+
+### My tasks
+
+See work assigned to you across editions or filter by team, edition, deadline and status.
+
+![Personal task list with owners, due dates and priorities](docs/screenshots/tasks.jpg)
 
 ### Checklist
 
@@ -44,7 +56,7 @@ Open the edition you’re promoting to see the previous lineup. Record each arti
 
 ### Visual guide
 
-Choose a task and follow the links from each step to the relevant page. The guide covers promotion, lineup booking, poster visits and live sets.
+Choose a task and follow the links from each step to the relevant page. The guide covers promotion, assignments, lineup booking, poster visits and live sets.
 
 ![Four linked steps for promoting a new edition with recordings from the previous one](docs/screenshots/guide.jpg)
 
@@ -68,13 +80,14 @@ Run `python tools/check_git_source.py` after staging changes to check the Git in
 
 ## Working in the app
 
+- **Tasks** can be shared across the organization or tied to an edition. Use Assign next to a checklist item or a lineup entry to link a task to it. All signed-in editors can update assignments. Completing a task leaves publication and invitation status unchanged.
 - **Checklist** combines due dates relative to each edition with publication status, required invitations, and published artist spotlights. Shared channel defaults can be edited in Settings and skipped per edition with a reason.
 - **Channels** is the shared directory, including listing contacts and submission guidance, social platforms, subreddit destinations, newsletter, Linktree, and posters. Use a publication’s status and verification date to record what actually happened.
 - **Publications** lets one piece of content have channel-specific timing, evidence, and status. Reuse an existing piece for a cross-post. Check **Artist spotlight** for artist-focused material that should close a roster reminder.
 - **Lineup** supports configurable role targets and participant invitations. A contributor can take different roles across editions. The archive leaves unverified support roles and invite dates blank.
 - **Recordings** lists confirmed performers in roles marked for artist promotion. Permission belongs to the original set. Each platform’s publication counts toward the next edition. A live post without a recorded grant triggers a warning. Logging a post here never uploads audio.
-- **Poster map** shares venue information across editions. Placement and visit records belong to one edition. Permission observations can apply to one edition or to the venue across editions and can cover posters, flyers, or both.
-- **Team invites** let the owner issue private, expiring links with a limit on new editor accounts. The link is displayed once when created and can be revoked.
+- **Poster map** shares venue information across editions. Tap Poster hung, Refused or Come back later to record a visit now. Use Detailed visit for other dates or quantities. Placement and visit records belong to one edition. Permission observations can apply to one edition or to the venue across editions and can cover posters, flyers, or both.
+- **Team** shows owners each member’s role, access and latest activity. Owners can deactivate and reactivate editors. Team invites let the owner issue private, expiring links with a limit on new editor accounts. The link is displayed once when created and can be revoked.
 - **Activity** records the signed-in author and time of changes. Each poster location also shows its recent changes. Archived records from before activity tracking have no retroactive attribution.
 
 ## Alwaysdata deployment

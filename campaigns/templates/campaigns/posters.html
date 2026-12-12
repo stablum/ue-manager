@@ -11,6 +11,7 @@
   <label>Placement status<select name="status">
     <option value="">All statuses</option>
     <option value="placed" {% if status_filter == 'placed' %}selected{% endif %}>Placed</option>
+    <option value="return" {% if status_filter == 'return' %}selected{% endif %}>Come back later</option>
     <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
     <option value="to_ask" {% if status_filter == 'to_ask' %}selected{% endif %}>To ask</option>
     <option value="contacted" {% if status_filter == 'contacted' %}selected{% endif %}>Contacted</option>
@@ -38,7 +39,7 @@
   <div class="map-key"><span class="placed">Placed</span><span class="approved">Approved</span><span class="declined">Declined</span><span>Other status</span></div>
 </section>
 {{ points|json_script:"poster-points" }}
-<section class="panel">
+<section class="panel" id="locations">
   <div class="section-head"><h2>Locations</h2><span class="muted">{{ listing|length }} in view</span></div>
   <div class="table-wrap"><table><thead><tr><th>Location</th><th>Address</th><th>Status</th></tr></thead>
   <tbody>{% for row in listing %}<tr>

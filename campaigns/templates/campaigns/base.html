@@ -44,10 +44,10 @@
       {% endif %}
       {% if edition %}
       <nav class="main-nav" aria-label="Campaign">
-        <span class="nav-label">Edition management</span>
+        <span class="nav-label">UE {{ edition.number }} · Event</span>
+        <a href="{% url 'quick' edition.number %}" {% if section == "quick" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="plus" %}Quick actions</a>
         <a href="{% url 'overview' edition.number %}" {% if section == "overview" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="overview" %}Overview</a>
         <a href="{% url 'checklist' edition.number %}" {% if section == "checklist" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="checklist" %}Checklist</a>
-        <a href="{% url 'channels' edition.number %}" {% if section == "channels" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="channels" %}Channels</a>
         <a href="{% url 'publications' edition.number %}" {% if section == "publications" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="publications" %}Publications</a>
         <a href="{% url 'roster' edition.number %}" {% if section == "roster" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="lineup" %}Lineup</a>
         <a href="{% url 'recordings' edition.number %}" {% if section == "recordings" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="recordings" %}Recordings</a>
@@ -55,9 +55,20 @@
         <a href="{% url 'edition-activity' edition.number %}" {% if section == "activity" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="activity" %}Activity</a>
       </nav>
       {% endif %}
+      <nav class="main-nav" aria-label="Organization">
+        <span class="nav-label">Organization</span>
+        <a href="{% url 'tasks' %}?ue={{ edition.number }}" {% if section == "tasks" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="checklist" %}My tasks</a>
+        <a href="{% url 'editions' %}?ue={{ edition.number }}" {% if section == "editions" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="calendar" %}All editions</a>
+        <a href="{% url 'people' %}?ue={{ edition.number }}" {% if section == "people" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="lineup" %}People</a>
+        {% if edition %}
+        <a href="{% url 'channels' edition.number %}" {% if section == "channels" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="channels" %}Channels</a>
+        <a href="{% url 'posters' edition.number %}#locations">{% include "campaigns/icon.html" with name="pin" %}Locations</a>
+        {% endif %}
+        {% if user.is_superuser %}<a href="{% url 'team' %}" {% if section == "team" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="lineup" %}Team</a>{% endif %}
+        <a href="{% url 'activity' %}" {% if section == "activity" and not edition %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="activity" %}All activity</a>
+      </nav>
       <div class="account">
         <a href="{% if edition %}{% url 'edition-guide' edition.number %}{% else %}{% url 'guide' %}{% endif %}" {% if section == "guide" %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name="guide" %}Visual guide</a>
-        {% if user.is_superuser %}<a href="{% url 'team-invites' %}">{% include "campaigns/icon.html" with name="lineup" %}Team invites</a>{% endif %}
         {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% include "campaigns/icon.html" with name="settings" %}Settings</a>{% endif %}
         <div class="identity">
           <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>

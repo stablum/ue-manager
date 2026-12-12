@@ -9,7 +9,7 @@ from django.utils import timezone
 from .management.commands.seed_defaults import seed_music_prompts
 from .models import (
     ActivityEntry, Channel, Content, Edition, Engagement, Format, Person, PosterLocation, PosterTarget,
-    PosterVisit, Publication, Role, SetRecording, TeamInvite,
+    PosterVisit, Publication, Role, SetRecording, TeamInvite, Task, PlaybookItem,
 )
 from .services import schedule
 
@@ -245,3 +245,96 @@ class TeamWorkflowTests(TestCase):
         self.assertContains(self.client.get(reverse("edition-activity", args=[25])), "test-editor")
         self.assertRedirects(self.client.post(url, post), url)
         self.assertEqual(ActivityEntry.objects.count(), 1)
+
+
+class EverydayWorkTests(TestCase):
+    def setUp(self):
+        self.edition = Edition.objects.create(number=25)
+        self.owner = get_user_model().objects.create_user("test-owner", is_superuser=True, is_staff=True)
+        self.editor = get_user_model().objects.create_user("test-editor")
+        self.client.force_login(self.editor)
+        self.data = {"title": "List the event", "assignee": self.editor.pk, "priority": 1,
+                     "status": "started", "due": timezone.localdate().isoformat()}
+
+    def test_checklist_assignment_and_coverage_are_independent(self):
+        channel = Channel.objects.create(name="Venue", kind="listing", slug="venue")
+        item = PlaybookItem.objects.create(channel=channel, format="listing")
+        url = reverse("assign", args=[25, "checklist", item.pk])
+        self.assertContains(self.client.get(url), "Event listing")
+        response = self.client.post(url, self.data)
+        assignment = Task.objects.get()
+        edit = reverse("task-edit", args=[assignment.pk])
+        self.assertRedirects(response, edit)
+        self.assertRedirects(self.client.post(url, self.data), edit)
+        self.assertEqual(assignment.edition, self.edition)
+        self.assertContains(self.client.get(reverse("tasks")), assignment.title)
+        dashboard = self.client.get(reverse("overview", args=[25]))
+        self.assertEqual(dashboard.context["due_week"], 1)
+        self.assertContains(dashboard, assignment.title)
+        self.client.force_login(self.owner)
+        self.assertNotContains(self.client.get(reverse("tasks")), assignment.title)
+        self.assertContains(self.client.get(reverse("tasks"), {"scope": "all"}), assignment.title)
+        response = self.client.post(edit, {**self.data, "assignee": self.owner.pk})
+        self.assertRedirects(response, edit)
+        change = ActivityEntry.objects.get(action="updated", object_kind="Task")
+        self.assertIn({"field": "Assignee", "before": "test-editor", "after": "test-owner"}, change.changes)
+        finish = reverse("task-finish", args=[assignment.pk])
+        self.assertEqual(self.client.get(finish).status_code, 405)
+        self.assertRedirects(self.client.post(finish), reverse("tasks"))
+        self.assertEqual(Task.objects.get().status, "done")
+        self.assertFalse(schedule(self.edition)[0][0]["complete"])
+
+    def test_lineup_assignment_is_scoped_and_inactive_accounts_are_excluded(self):
+        entry = Engagement.objects.create(edition=self.edition, person=Person.objects.create(name="Guest"),
+                                          role=Role.objects.create(name="Guest", slug="guest"))
+        other = Edition.objects.create(number=26)
+        self.assertEqual(self.client.get(reverse("assign", args=[26, "lineup", entry.pk])).status_code, 404)
+        self.client.post(reverse("assign", args=[25, "lineup", entry.pk]), {**self.data, "edition": other.pk})
+        self.assertEqual(Task.objects.get(engagement=entry).edition, self.edition)
+        self.assertContains(self.client.get(reverse("roster", args=[25])), "test-editor · In progress")
+        inactive = get_user_model().objects.create_user("inactive-editor", is_active=False)
+        url = reverse("task-new")
+        self.client.post(url, {**self.data, "assignee": inactive.pk})
+        self.assertEqual(Task.objects.count(), 1)
+        self.client.post(url, self.data)
+        self.assertTrue(Task.objects.filter(edition=None).exists())
+
+    def test_fast_visits_update_status_and_block_duplicate_taps(self):
+        place = PosterLocation.objects.create(name="Venue", address="Amsterdam")
+        url = reverse("poster-visit", args=[25, place.pk])
+        for outcome in ("return", "declined", "placed"):
+            for _ in range(2):
+                response = self.client.post(url, {"quick": outcome, "notes": "Near the door"})
+                self.assertRedirects(response, reverse("poster-detail", args=[25, place.pk]))
+            self.assertEqual(PosterTarget.objects.get().status, outcome)
+            self.assertIsNotNone(PosterVisit.objects.get(outcome=outcome).visited_at)
+        self.assertEqual(ActivityEntry.objects.filter(object_kind="Poster visit", actor=self.editor).count(), 3)
+        self.assertEqual(self.client.post(url, {"quick": "invalid"}).status_code, 404)
+
+    def test_team_controls_require_owner_and_protect_privileged_users(self):
+        team = reverse("team")
+        change = reverse("member-status", args=[self.editor.pk])
+        self.assertEqual(self.client.get(team).status_code, 403)
+        self.assertEqual(self.client.post(change, {"state": "deactivate"}).status_code, 403)
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(team), "test-editor")
+        self.assertEqual(self.client.post(reverse("member-status", args=[self.owner.pk]),
+                                          {"state": "deactivate"}).status_code, 403)
+        for state in ("deactivate", "activate"):
+            self.assertRedirects(self.client.post(change, {"state": state}), team)
+            self.editor.refresh_from_db()
+            self.assertEqual(self.editor.is_active, state == "activate")
+        self.assertEqual(ActivityEntry.objects.filter(actor=self.owner, object_kind="User").count(), 2)
+
+    def test_quick_actions_use_correct_defaults(self):
+        self.assertContains(self.client.get(reverse("quick", args=[25])), "I posted something")
+        url = reverse("publication-new", args=[25])
+        post = self.client.get(url, {"quick": "post"})
+        self.assertEqual(post.context["form"]["status"].value(), "published")
+        self.assertTrue(post.context["form"]["published_at"].value())
+        listing = self.client.get(url, {"quick": "listing"})
+        self.assertEqual(listing.context["form"]["status"].value(), "submitted")
+        self.assertEqual(listing.context["content_form"]["format"].value(), "listing")
+        self.client.logout()
+        for route in ["tasks", "team", "people", "editions"]:
+            self.assertEqual(self.client.get(reverse(route)).status_code, 302)

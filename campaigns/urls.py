@@ -1,9 +1,19 @@
 from django.urls import path
 
-from . import team, views
+from . import team, views, work
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("tasks/", work.tasks, name="tasks"),
+    path("tasks/new/", work.edit_task, name="task-new"),
+    path("tasks/<int:pk>/", work.edit_task, name="task-edit"),
+    path("tasks/<int:pk>/finish/", work.finish_task, name="task-finish"),
+    path("editions/<int:number>/assign/<slug:kind>/<int:source>/", work.edit_task, name="assign"),
+    path("editions/<int:number>/quick/", work.quick, name="quick"),
+    path("editions/", work.editions, name="editions"),
+    path("people/", work.people, name="people"),
+    path("team/", team.members, name="team"),
+    path("team/<int:pk>/status/", team.member_status, name="member-status"),
     path("join/", team.join_team, name="join-team"),
     path("team/invites/", team.team_invites, name="team-invites"),
     path("team/invites/<int:pk>/revoke/", team.revoke_invite, name="team-invite-revoke"),

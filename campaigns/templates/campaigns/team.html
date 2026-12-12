@@ -1,0 +1,17 @@
+{% extends "campaigns/base.html" %}
+{% block title %}Team{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="context">Organization</p><h1>Team</h1><p>Manage editor access and review each member’s work.</p></div>
+<div class="actions"><a href="{% url 'activity' %}">All activity</a><a class="button primary" href="{% url 'team-invites' %}">Team invites</a></div></header>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Access</th><th>Latest activity</th><th>Manage</th></tr></thead>
+<tbody>{% for member in accounts %}<tr><th>{{ member.username }}{% if member == user %} · You{% endif %}</th>
+<td data-label="Role">{% if member.is_superuser %}Owner{% elif member.is_staff %}Staff{% else %}Editor{% endif %}</td>
+<td data-label="Access">{% if member.is_active %}<span class="pill verified">Active</span>{% else %}<span class="pill">Inactive</span>{% endif %}</td>
+<td data-label="Latest activity"><a href="{% url 'activity' %}?actor={{ member.username|urlencode }}">{{ member.recent|date:"j M Y · H:i"|default:"No activity yet" }}</a></td>
+<td data-label="Manage"><div class="inline-actions"><a href="{% url 'admin:auth_user_change' member.pk %}">Settings</a>
+{% if not member.is_staff and not member.is_superuser and member != user %}
+<details><summary>{% if member.is_active %}Deactivate{% else %}Activate{% endif %}</summary>
+<form method="post" action="{% url 'member-status' member.pk %}">{% csrf_token %}
+<button class="button" name="state" value="{% if member.is_active %}deactivate{% else %}activate{% endif %}">{% if member.is_active %}Disable access for{% else %}Restore access for{% endif %} {{ member.username }}</button></form></details>
+{% endif %}</div></td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

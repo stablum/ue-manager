@@ -3,8 +3,17 @@
 {% block content %}
 <header class="page-header"><div><p class="context">UE {{ edition.number }} · Poster map</p><h1>{{ location }}</h1><p>{{ location.address }}</p></div>
   <div class="actions"><a class="button" href="{% url 'poster-edit' edition.number location.pk %}">Edit location</a>
-  <a class="button primary" href="{% url 'poster-visit' edition.number location.pk %}">Log a visit</a></div>
+  <a class="button" href="{% url 'poster-visit' edition.number location.pk %}">Detailed visit</a></div>
 </header>
+<form class="panel fast-visit" method="post" action="{% url 'poster-visit' edition.number location.pk %}">
+  {% csrf_token %}
+  <div class="section-head"><h2>Log a visit</h2><a href="{% url 'posters' edition.number %}">Back to map</a></div>
+  <p class="muted">Tap an outcome to save this visit now and update the edition plan.</p>
+  <label>Optional note<input name="notes" placeholder="Where you put it or when to return"></label>
+  <div class="actions"><button name="quick" value="placed" class="button primary">✓ Poster hung</button>
+    <button name="quick" value="declined" class="button">Refused</button>
+    <button name="quick" value="return" class="button">Come back later</button></div>
+</form>
 <div class="overview-grid">
   <section class="panel"><div class="section-head"><h2>Venue</h2></div>
     <p>{{ location.district }}{% if location.category %} · {{ location.category }}{% endif %}</p>
@@ -19,7 +28,7 @@
 <div class="overview-grid">
   <section class="panel"><div class="section-head"><h2>Visits for this edition</h2></div>
     <ul class="plain-list">{% for visit in visits %}<li><div>
-      <strong>{{ visit.outcome }}</strong><small>{% if visit.visited_at %}{{ visit.visited_at|date:"j M Y · H:i" }}
+      <strong>{% if visit.outcome == "return" %}Come back later{% else %}{{ visit.outcome|capfirst }}{% endif %}</strong><small>{% if visit.visited_at %}{{ visit.visited_at|date:"j M Y · H:i" }}
         {% elif visit.visited_on %}{{ visit.visited_on|date:"j M Y" }}
         {% else %}Recorded {{ visit.recorded_on|date:"j M Y" }}{% endif %}</small>
       {% if visit.notes %}<small>{{ visit.notes }}</small>{% endif %}
