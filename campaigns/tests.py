@@ -6,6 +6,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from .management.commands.seed_defaults import seed_music_prompts
 from .models import (
     ActivityEntry, Channel, Content, Edition, Engagement, Format, Person, PosterLocation, PosterTarget,
     PosterVisit, Publication, Role, TeamInvite,
@@ -55,6 +56,30 @@ class EditionWorkflowTests(TestCase):
         self.client.logout()
         route = reverse("posters", args=[25])
         self.assertRedirects(self.client.get(route), reverse("login") + "?next=" + route)
+
+    def test_optional_music_releases_are_independent_and_do_not_create_deadlines(self):
+        self.edition.starts_at = timezone.now() - timedelta(days=1)
+        self.edition.save()
+        seed_music_prompts()
+        seed_music_prompts()
+        checklist = reverse("checklist", args=[25])
+        response = self.client.get(checklist)
+        self.assertContains(response, "Optional promotion ideas")
+        self.assertContains(response, "channel=bandcamp&amp;format=compilation")
+        self.assertEqual(len(response.context["ideas"]), 3)
+        self.assertEqual(self.client.get(reverse("overview", args=[25])).context["open_count"], 0)
+        self.assertNotContains(response, "Overdue")
+        recording = Content.objects.create(edition=self.edition, title="Previous set", format=Format.RECORDING)
+        for channel in ("soundcloud", "youtube"):
+            Publication.objects.create(channel=Channel.objects.get(slug=channel), content=recording, status="published")
+            remaining = {row["item"].channel.slug for row in self.client.get(checklist).context["ideas"]}
+            self.assertNotIn(channel, remaining)
+            self.assertIn("bandcamp", remaining)
+            if channel == "soundcloud":
+                self.assertIn("youtube", remaining)
+        self.assertEqual(len(self.client.get(checklist, {"show": "all"}).context["ideas"]), 3)
+        archived = Edition.objects.create(number=24, state=Edition.State.ARCHIVED)
+        self.assertEqual(schedule(archived)[0], [])
 
 
 class TeamWorkflowTests(TestCase):

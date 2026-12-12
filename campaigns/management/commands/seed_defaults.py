@@ -45,6 +45,22 @@ PROMPTS = (
 )
 
 
+def seed_music_prompts():
+    for slug, name, fmt, guidance in (
+        ("soundcloud", "SoundCloud", Format.RECORDING,
+         "Share live audio from the previous edition. Credit the artist and link to the next event."),
+        ("youtube", "YouTube", Format.RECORDING,
+         "Share the previous edition’s live audio with a visual and a link to the next event."),
+        ("bandcamp", "Bandcamp", Format.COMPILATION,
+         "Consider a release on the Unknown Electronics label showcasing tracks submitted by artists."),
+    ):
+        channel, _ = Channel.objects.get_or_create(slug=slug, defaults={
+            "name": name, "kind": Channel.Kind.SOCIAL, "homepage": f"https://{slug}.com/",
+            "guidance": guidance,
+        })
+        PlaybookItem.objects.get_or_create(channel=channel, format=fmt, defaults={"days_before": None})
+
+
 class Command(BaseCommand):
     help = "Create the starter channel checklist and lineup roles without campaign data."
 
@@ -73,4 +89,5 @@ class Command(BaseCommand):
             PlaybookItem.objects.get_or_create(channel=platforms[slug], format=fmt, defaults={
                 "days_before": days,
             })
+        seed_music_prompts()
         self.stdout.write(self.style.SUCCESS("Starter checklist and roles are ready."))

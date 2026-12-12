@@ -39,9 +39,12 @@ def schedule(edition):
     for item in PlaybookItem.objects.filter(enabled=True, channel__active=True).select_related("channel"):
         matching = by_coverage[item.channel_id, item.format]
         complete = has_posters if item.format == Format.POSTER else any(p.status in LIVE for p in matching)
-        due = date - timedelta(days=item.days_before) if date else None
+        optional = item.days_before is None
+        if optional and edition.state == edition.State.ARCHIVED and not matching and item.pk not in skipped:
+            continue
+        due = date - timedelta(days=item.days_before) if date and not optional else None
         checklist.append({
-            "item": item, "label": str(item), "due": due, "overdue": bool(due and due < today),
+            "item": item, "label": str(item), "optional": optional, "due": due, "overdue": bool(due and due < today),
             "complete": complete, "decision": skipped.get(item.pk),
             "publication": matching[0] if matching else None,
         })

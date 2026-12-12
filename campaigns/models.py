@@ -143,6 +143,8 @@ class Format(models.TextChoices):
     VIDEO_STORY = "video_story", "Video story"
     SHORT = "short", "Short / Reel"
     VIDEO = "video", "Long video"
+    RECORDING = "recording", "Live recording from the previous edition"
+    COMPILATION = "compilation", "Label compilation of artist submissions"
     DISCUSSION = "discussion", "Community post / comment"
     EMAIL = "email", "Newsletter"
     TICKET_LINK = "ticket_link", "Ticket link"
@@ -228,7 +230,10 @@ class Publication(models.Model):
 class PlaybookItem(models.Model):
     channel = models.ForeignKey(Channel, on_delete=models.PROTECT, related_name="playbook")
     format = models.CharField(max_length=20, choices=Format)
-    days_before = models.PositiveSmallIntegerField(default=14)
+    days_before = models.PositiveSmallIntegerField(
+        default=14, null=True, blank=True,
+        help_text="Leave blank for an optional idea with no deadline.",
+    )
     enabled = models.BooleanField(default=True)
 
     class Meta:

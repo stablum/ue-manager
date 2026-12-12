@@ -90,7 +90,7 @@ def edit_edition(request, number=None):
 def overview(request, number):
     edition = get_object_or_404(Edition, number=number)
     checklist, roster, artists = schedule(edition)
-    open_items = [item for item in checklist if not (item["complete"] or item["decision"])]
+    open_items = [item for item in checklist if not (item["optional"] or item["complete"] or item["decision"])]
     outstanding_roles = [role for role in roster if role["needed"] > role["invited"]]
     publications = Publication.objects.filter(content__edition=edition).select_related("channel", "content")
     return edition_page(
@@ -112,7 +112,9 @@ def checklist(request, number):
         items = [row for row in items if not (row["complete"] or row["decision"])]
         artists = [row for row in artists if not row["complete"]]
     return edition_page(request, edition, "campaigns/checklist.html", section="checklist",
-                        items=items, roster=roster, artists=artists, show=show)
+                        items=[row for row in items if not row["optional"]],
+                        ideas=[row for row in items if row["optional"]],
+                        roster=roster, artists=artists, show=show)
 
 
 @login_required

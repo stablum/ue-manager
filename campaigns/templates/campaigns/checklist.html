@@ -8,32 +8,10 @@
     <a class="button {% if show == 'all' %}selected{% endif %}" href="?show=all">Show all</a>
   </div>
 </header>
-<section class="panel">
-  <div class="section-head"><h2>Channel coverage</h2></div>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Channel</th><th>Format</th><th>Target date</th><th>Status</th><th>Action</th></tr></thead>
-    <tbody>{% for row in items %}
-      <tr>
-        <th>{{ row.item.channel }}</th><td data-label="Format">{{ row.item.get_format_display }}</td>
-        <td data-label="Target date">{% if row.due %}{{ row.due|date:"j M Y" }}{% else %}{{ row.item.days_before }} days before{% endif %}</td>
-        <td data-label="Status">{% if row.complete %}<span class="pill verified">Covered</span>
-        {% elif row.decision %}<span class="pill">Skipped</span><small class="block">{{ row.decision.skip_reason }}</small>
-        {% elif row.overdue and edition.state != 'archived' %}<span class="pill warn">Overdue</span>
-        {% elif row.publication %}<span class="pill {{ row.publication.status }}">{{ row.publication.get_status_display }}</span>
-        {% else %}<span class="pill">Open</span>{% endif %}</td>
-        <td data-label="Action"><div class="inline-actions">
-        {% if row.decision %}
-          <form method="post" action="{% url 'checklist-restore' edition.number row.item.pk %}">{% csrf_token %}<button class="text-button">Restore</button></form>
-        {% elif row.item.format == 'poster' %}<a href="{% url 'posters' edition.number %}">Open map</a>
-        {% elif row.publication %}<a href="{% url 'publication-edit' edition.number row.publication.pk %}">Review</a>
-        {% else %}<a href="{% url 'publication-new' edition.number %}?channel={{ row.item.channel.slug }}&amp;format={{ row.item.format }}">Record</a>
-        {% endif %}
-        {% if not row.complete and not row.decision %}<a class="quiet" href="{% url 'checklist-skip' edition.number row.item.pk %}">Skip</a>{% endif %}
-        </div></td>
-      </tr>
-    {% empty %}<tr><td colspan="5">No open channel items.</td></tr>{% endfor %}</tbody>
-  </table></div>
-</section>
+{% include "campaigns/checklist_channels.html" with optional=False %}
+{% if ideas %}
+  {% include "campaigns/checklist_channels.html" with items=ideas optional=True %}
+{% endif %}
 <div class="overview-grid">
 <section class="panel"><div class="section-head"><h2>Invitations</h2><a href="{% url 'roster' edition.number %}">Open lineup</a></div>
   <ul class="plain-list">{% for row in roster %}
