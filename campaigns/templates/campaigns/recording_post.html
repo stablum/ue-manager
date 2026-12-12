@@ -1,0 +1,20 @@
+{% extends "campaigns/base.html" %}
+{% block title %}{{ artist }} on {{ channel }}{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div><p class="context">UE {{ edition.number }} · Recordings</p><h1>{{ artist }} on {{ channel }}</h1>
+    <p>Recorded at UE {{ source.number }} · Promoting UE {{ edition.number }}</p></div>
+  <a class="button" href="{% url 'recordings' edition.number %}">Cancel</a>
+</header>
+<form method="post" class="panel edit-form">
+  {% csrf_token %}
+  <div class="section-head">
+    <h2>Permission <span class="pill {{ recording.permission }}">{{ recording.get_permission_display|default:"Unknown" }}</span></h2>
+    <a href="{% url 'recording-permission' edition.number source.number artist.pk %}">Edit permission</a>
+  </div>
+  {% if recording.notes %}<p>{{ recording.notes|linebreaksbr }}</p>{% endif %}
+  {% if recording.permission != 'granted' %}<p class="overdue">Check permission with the artist before publishing this set.</p>{% endif %}
+  {{ form.as_div }}
+  <button class="button primary">Save {{ channel }} record</button>
+</form>
+{% endblock %}

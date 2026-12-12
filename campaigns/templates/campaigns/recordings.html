@@ -1,0 +1,66 @@
+{% extends "campaigns/base.html" %}
+{% block title %}UE {{ edition.number }} recordings{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div><p class="context">UE {{ edition.number }}</p><h1>Recordings</h1>
+    {% if source %}<p>Track permission for each UE {{ source.number }} set and its release to promote UE {{ edition.number }}.</p>{% endif %}
+  </div>
+  <a class="button" href="{% url 'edition-guide' edition.number %}?topic=recordings">{% include "campaigns/icon.html" with name="guide" %}How it works</a>
+</header>
+{% if source %}
+<section class="panel set-summary">
+  <div class="edition-path">
+    <a href="{% url 'roster' source.number %}"><small>Recorded at</small><strong>UE {{ source.number }}</strong></a>
+    {% include "campaigns/icon.html" with name="arrow" %}
+    <a href="{% url 'overview' edition.number %}"><small>Promoting</small><strong>UE {{ edition.number }}</strong></a>
+  </div>
+  <div class="set-totals">
+    <div><small>Granted</small><strong>{{ granted }} / {{ rows|length }}</strong></div>
+    <div><small>SoundCloud</small><strong>{{ soundcloud }} / {{ rows|length }}</strong></div>
+    <div><small>YouTube</small><strong>{{ youtube }} / {{ rows|length }}</strong></div>
+  </div>
+</section>
+<section class="panel">
+  <div class="section-head"><h2>Artist sets</h2>
+    <a href="{% url 'publications' edition.number %}?format=recording">All recording posts {% include "campaigns/icon.html" with name="arrow" %}</a>
+  </div>
+  {% if rows %}
+  <div class="table-wrap"><table class="sets">
+    <thead><tr><th>Artist</th><th>Permission</th><th>SoundCloud</th><th>YouTube</th></tr></thead>
+    <tbody>{% for row in rows %}
+    <tr>
+      <th scope="row">{{ row.artist }}{% if row.review %}<small class="block overdue">Review permission for a live post</small>{% endif %}</th>
+      <td data-label="Permission">
+        <a class="pill {{ row.permission }}" href="{% url 'recording-permission' edition.number source.number row.artist.pk %}" aria-label="Edit {{ row.artist }} permission, {{ row.permission_label }}">
+          {{ row.permission_label }} {% include "campaigns/icon.html" with name="edit" %}
+        </a>
+        {% if row.recording.notes %}<details class="permission-notes"><summary>Notes</summary>{{ row.recording.notes|linebreaksbr }}</details>{% endif %}
+      </td>
+      {% for slug, post in row.platforms %}
+      <td data-label="{% if slug == 'youtube' %}YouTube{% else %}SoundCloud{% endif %}">
+        {% if post %}
+          <a class="pill {{ post.status }}" href="{% url 'recording-post' edition.number source.number row.artist.pk slug %}" aria-label="Edit {{ row.artist }} on {{ post.channel }}, {{ post.get_status_display }}">{{ post.get_status_display }} {% include "campaigns/icon.html" with name="edit" %}</a>
+          {% if post.url %}<a class="block" href="{{ post.url }}">Open post ↗</a>{% endif %}
+        {% else %}
+          <small>No post recorded</small>
+          <a class="block" aria-label="Log {{ row.artist }} on {{ slug }}" href="{% url 'recording-post' edition.number source.number row.artist.pk slug %}">Log post</a>
+        {% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+    <p class="muted">No confirmed performers in UE {{ source.number }} yet. <a href="{% url 'roster' source.number %}">Review the lineup</a></p>
+  {% endif %}
+</section>
+{% else %}
+<p class="empty-note">There’s no earlier edition in the manager. Sets recorded at UE {{ edition.number }} are tracked under the following edition.</p>
+{% endif %}
+{% if unassigned %}<section class="panel">
+  <div class="section-head"><h2>Recordings without an artist</h2></div>
+  <ul class="plain-list">{% for piece in unassigned %}
+    <li>{{ piece.title }}{% with post=piece.publications.first %}{% if post %}<a href="{% url 'publication-edit' edition.number post.pk %}">Edit content</a>{% endif %}{% endwith %}</li>
+  {% endfor %}</ul>
+</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "campaigns/base.html" %}
+{% block title %}Visual guide{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div><p class="context">UE Management</p><h1>Visual guide</h1>
+    <p>Choose a task, then follow the arrows. Each step opens the page you need.</p>
+  </div>
+</header>
+{% if edition %}
+<section class="panel guide-start">
+  {% include "campaigns/icon.html" with name="calendar" %}
+  <div><h2>Start with the edition you’re promoting</h2>
+    <p>Use the edition menu to switch events. Channels and venue details are shared. Posts, invitations and poster visits belong to the selected edition.</p>
+  </div>
+  <a class="button" href="{% url 'overview' edition.number %}">UE {{ edition.number }} overview {% include "campaigns/icon.html" with name="arrow" %}</a>
+</section>
+<nav class="guide-topics" aria-label="Choose a task">
+  {% for key, path in paths.items %}
+    <a class="button {% if key == topic %}selected{% endif %}" href="?topic={{ key }}#workflow" {% if key == topic %}aria-current="page"{% endif %}>{% include "campaigns/icon.html" with name=path.icon %}{{ path.label }}</a>
+  {% endfor %}
+</nav>
+<section id="workflow" aria-label="{{ selected.label }}">
+  {% if topic == "recordings" and not source %}
+    <p class="empty-note">This is the earliest edition on file. To promote the next event with these sets, open Recordings under that next edition.</p>
+  {% else %}
+    <ol class="guide-flow">
+      {% for icon, title, description, url in selected.steps %}
+        <li><a href="{{ url }}">
+          <span class="step-icon">{% include "campaigns/icon.html" with name=icon %}</span>
+          <h2>{{ title }}</h2><p>{{ description }}</p>
+        </a>{% if not forloop.last %}{% include "campaigns/icon.html" with name="arrow" %}{% endif %}</li>
+      {% endfor %}
+    </ol>
+    <aside class="guide-example"><h2>Example</h2><p>{{ selected.example }}</p></aside>
+  {% endif %}
+</section>
+<div class="inline-actions guide-links">
+  <a href="{% url 'edition-activity' edition.number %}">Who changed what in UE {{ edition.number }}? {% include "campaigns/icon.html" with name="arrow" %}</a>
+  <a href="{% url 'activity' %}">All team activity {% include "campaigns/icon.html" with name="arrow" %}</a>
+  {% if user.is_superuser %}<a href="{% url 'team-invites' %}">Invite an editor {% include "campaigns/icon.html" with name="arrow" %}</a>{% endif %}
+</div>
+{% else %}
+<section class="panel"><h2>Start with an edition</h2><p>Each event has a lineup, a promotion checklist and a record of what the team has done.</p>
+  <a class="button primary" href="{% url 'edition-new' %}">New edition</a>
+</section>
+{% endif %}
+{% endblock %}

@@ -9,7 +9,7 @@ from . import models
 
 
 request_actor = ContextVar("campaign_activity_actor", default=None)
-STATUS_FIELDS = {"status", "state", "outcome", "scope", "format", "is_active", "is_staff", "is_superuser"}
+STATUS_FIELDS = {"status", "permission", "state", "outcome", "scope", "format", "is_active", "is_staff", "is_superuser"}
 SYSTEM_FIELDS = {"id", "updated_at", "updated_on", "source_key", "source_id"}
 
 
@@ -80,6 +80,9 @@ def subject(instance):
         edition = instance
     elif isinstance(instance, models.Publication):
         edition = instance.content.edition
+    elif isinstance(instance, models.SetRecording):
+        edition = instance.edition
+        label = f"{instance} · {instance.get_permission_display()}"
     elif isinstance(instance, models.PosterVisit):
         edition = instance.target.edition
         location = instance.target.location
@@ -133,7 +136,7 @@ def content_credits_changed(sender, instance, action, reverse, pk_set, **kwargs)
 def connect_activity_signals():
     tracked = [
         models.Edition, models.Channel, models.Content, models.Publication, models.Person, models.Role,
-        models.RoleRequirement, models.Engagement, models.PlaybookItem, models.PlaybookDecision,
+        models.RoleRequirement, models.Engagement, models.SetRecording, models.PlaybookItem, models.PlaybookDecision,
         models.PosterLocation, models.PosterTarget, models.PosterVisit, models.PosterPermission, get_user_model(),
     ]
     for model in tracked:

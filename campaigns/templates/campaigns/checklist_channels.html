@@ -13,7 +13,8 @@
       <tr>
         <th>{{ row.item.channel }}</th><td data-label="Format">{{ row.item.get_format_display }}</td>
         {% if not optional %}<td data-label="Target date">{% if row.due %}{{ row.due|date:"j M Y" }}{% else %}{{ row.item.days_before }} days before{% endif %}</td>{% endif %}
-        <td data-label="Status">{% if row.complete %}<span class="pill verified">Covered</span>
+        <td data-label="Status">{% if row.progress and not row.decision %}<span class="pill {% if row.complete %}verified{% endif %}">{{ row.progress }}</span>
+        {% elif row.complete %}<span class="pill verified">Covered</span>
         {% elif row.decision %}<span class="pill">Skipped</span><small class="block">{{ row.decision.skip_reason }}</small>
         {% elif row.overdue and edition.state != 'archived' %}<span class="pill warn">Overdue</span>
         {% elif row.publication %}<span class="pill {{ row.publication.status }}">{{ row.publication.get_status_display }}</span>
@@ -22,6 +23,7 @@
         {% if row.decision %}
           <form method="post" action="{% url 'checklist-restore' edition.number row.item.pk %}">{% csrf_token %}<button class="text-button">Restore</button></form>
         {% elif row.item.format == 'poster' %}<a href="{% url 'posters' edition.number %}">Open map</a>
+        {% elif row.item.format == 'recording' %}<a href="{% url 'recordings' edition.number %}">View sets</a>
         {% elif row.publication %}<a href="{% url 'publication-edit' edition.number row.publication.pk %}">Review</a>
         {% else %}<a href="{% url 'publication-new' edition.number %}?channel={{ row.item.channel.slug }}&amp;format={{ row.item.format }}">Record</a>
         {% endif %}

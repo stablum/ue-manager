@@ -9,7 +9,7 @@ from django.utils import timezone
 from .management.commands.seed_defaults import seed_music_prompts
 from .models import (
     ActivityEntry, Channel, Content, Edition, Engagement, Format, Person, PosterLocation, PosterTarget,
-    PosterVisit, Publication, Role, TeamInvite,
+    PosterVisit, Publication, Role, SetRecording, TeamInvite,
 )
 from .services import schedule
 
@@ -80,6 +80,92 @@ class EditionWorkflowTests(TestCase):
         self.assertEqual(len(self.client.get(checklist, {"show": "all"}).context["ideas"]), 3)
         archived = Edition.objects.create(number=24, state=Edition.State.ARCHIVED)
         self.assertEqual(schedule(archived)[0], [])
+
+
+class RecordingWorkflowTests(TestCase):
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_user("test-editor"))
+        self.source = Edition.objects.create(number=24, state=Edition.State.ARCHIVED)
+        self.campaign = Edition.objects.create(number=25)
+        seed_music_prompts()
+        role = Role.objects.create(slug="music", name="Musician", artist_promo=True)
+        self.artist = Person.objects.create(name="Artist One")
+        for person in (self.artist, Person.objects.create(name="Artist Two")):
+            Engagement.objects.create(edition=self.source, person=person, role=role, status="confirmed")
+        self.permission = reverse("recording-permission", args=[25, 24, self.artist.pk])
+        self.page = reverse("recordings", args=[25])
+
+    def test_permission_and_posts_belong_to_different_editions(self):
+        self.assertContains(self.client.get(self.page), "No post recorded", count=4)
+        self.assertFalse(SetRecording.objects.exists())
+        self.assertRedirects(self.client.post(self.permission, {"permission": "requested"}), self.page)
+        self.assertRedirects(self.client.post(self.permission, {"permission": "granted"}), self.page)
+        recording = SetRecording.objects.get(edition=self.source, artist=self.artist)
+        change = ActivityEntry.objects.filter(object_kind="Set recording", action="updated").get()
+        self.assertEqual((change.actor_name, change.edition_number), ("test-editor", 24))
+        self.assertEqual(change.changes, [{"field": "Permission", "before": "Requested", "after": "Granted"}])
+        new = reverse("publication-new", args=[25])
+        data = {"channel": Channel.objects.get(slug="soundcloud").pk, "status": "published",
+                "content-format": "recording", "content-recording_artist": self.artist.pk,
+                "content-title": "Artist One live"}
+        self.assertRedirects(self.client.post(new, data), self.page)
+        content = self.campaign.content.get(recording=recording)
+        self.assertFalse(self.source.content.exists())
+        youtube = reverse("recording-post", args=[25, 24, self.artist.pk, "youtube"])
+        self.assertRedirects(self.client.post(youtube, {"status": "draft"}), self.page)
+        results = self.client.get(self.page).context
+        self.assertEqual((results["granted"], results["soundcloud"], results["youtube"]), (1, 1, 0))
+        self.assertContains(self.client.get(reverse("checklist", args=[25])), "1 of 2 posted")
+        self.client.post(self.permission, {"permission": "withdrawn"})
+        self.assertContains(self.client.get(self.page), "Review permission for a live post")
+        self.assertEqual(content.publications.count(), 2)
+
+    def test_platform_shortcut_saves_one_post_and_never_assumes_permission(self):
+        url = reverse("recording-post", args=[25, 24, self.artist.pk, "soundcloud"])
+        self.assertContains(self.client.get(url), "Check permission")
+        self.assertContains(self.client.post(url, {"status": "scheduled"}), "Set a date and time")
+        self.assertFalse(SetRecording.objects.exists())
+        self.assertRedirects(self.client.post(url, {"status": "draft"}), self.page)
+        data = {"status": "verified", "url": "https://example.com/set"}
+        self.assertRedirects(self.client.post(url, data), self.page)
+        self.assertRedirects(self.client.post(url, data), self.page)
+        post = Publication.objects.get()
+        self.assertEqual(post.channel.slug, "soundcloud")
+        self.assertEqual(post.content.recording.permission, "unknown")
+        self.assertEqual(post.content.recording.artist, self.artist)
+        self.assertContains(self.client.get(self.page), "Review permission for a live post")
+        self.assertEqual(self.client.get(reverse("recording-post", args=[25, 24, self.artist.pk, "other"])).status_code, 404)
+
+    def test_invalid_source_and_unrelated_artist_are_rejected(self):
+        stranger = Person.objects.create(name="Other artist")
+        for source, artist in [(25, self.artist), (24, stranger)]:
+            url = reverse("recording-permission", args=[25, source, artist.pk])
+            self.assertEqual(self.client.post(url, {"permission": "granted"}).status_code, 404)
+        self.assertFalse(SetRecording.objects.exists())
+
+    def test_platform_coverage_requires_all_eligible_sets(self):
+        def coverage():
+            return {row["item"].channel.slug: row["complete"] for row in schedule(self.campaign)[0]
+                    if row["item"].format == Format.RECORDING}
+
+        self.client.post(self.permission, {"permission": "granted"})
+        post = reverse("recording-post", args=[25, 24, self.artist.pk, "soundcloud"])
+        self.client.post(post, {"status": "published"})
+        self.assertEqual(coverage(), {"soundcloud": False, "youtube": False})
+        other = Person.objects.exclude(pk=self.artist.pk).get()
+        self.client.post(reverse("recording-permission", args=[25, 24, other.pk]), {"permission": "declined"})
+        self.assertEqual(coverage(), {"soundcloud": True, "youtube": False})
+        self.client.post(self.permission, {"permission": "withdrawn"})
+        self.assertFalse(coverage()["soundcloud"])
+
+    def test_guide_links_to_both_editions_and_requires_login(self):
+        url = reverse("edition-guide", args=[25])
+        guide = self.client.get(url, {"topic": "recordings"})
+        self.assertContains(guide, reverse("roster", args=[24]))
+        self.assertContains(guide, self.page)
+        self.client.logout()
+        for route in [self.page, self.permission, url]:
+            self.assertRedirects(self.client.get(route), reverse("login") + "?next=" + route)
 
 
 class TeamWorkflowTests(TestCase):

@@ -20,6 +20,7 @@
     <thead><tr><th>Content</th><th>Channel</th><th>Format</th><th>Status</th><th>Timing</th><th>Evidence</th></tr></thead>
     <tbody>{% for record in records %}
       <tr><th><a href="{% url 'publication-edit' edition.number record.pk %}">{{ record.content.title }}</a>
+        {% if record.content.recording_id %}<a class="block quiet" href="{% url 'recordings' edition.number %}">{{ record.content.recording }}</a>{% endif %}
         {% if record.content.featured.all %}<small class="block">{% for participant in record.content.featured.all %}
           {{ participant.person }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}</th>
         <td data-label="Channel">{{ record.channel }}</td><td data-label="Format">{{ record.content.get_format_display }}</td>

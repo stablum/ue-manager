@@ -151,11 +151,36 @@ class Format(models.TextChoices):
     POSTER = "poster", "Poster round"
 
 
+class SetRecording(models.Model):
+    class Permission(models.TextChoices):
+        UNKNOWN = "unknown", "Unknown"
+        REQUESTED = "requested", "Requested"
+        GRANTED = "granted", "Granted"
+        DECLINED = "declined", "Declined"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+        UNAVAILABLE = "unavailable", "No recording"
+
+    edition = models.ForeignKey(Edition, on_delete=models.PROTECT, related_name="recordings")
+    artist = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="recordings")
+    permission = models.CharField(max_length=12, choices=Permission, default=Permission.UNKNOWN)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["edition", "artist"], name="one_recording_per_artist_and_edition"),
+        ]
+
+    def __str__(self):
+        return f"{self.artist} · UE {self.edition.number} live set"
+
+
 class Content(models.Model):
     edition = models.ForeignKey(Edition, on_delete=models.CASCADE, related_name="content")
     title = models.CharField(max_length=200)
     format = models.CharField(max_length=20, choices=Format)
     artist_spotlight = models.BooleanField(default=False)
+    recording = models.ForeignKey(SetRecording, on_delete=models.PROTECT, null=True, blank=True,
+                                  related_name="promotions")
     featured = models.ManyToManyField(Engagement, through="ContentCredit", blank=True, related_name="features")
     notes = models.TextField(blank=True)
 
@@ -164,6 +189,9 @@ class Content(models.Model):
         indexes = [models.Index(fields=["edition", "format"])]
         constraints = [
             models.CheckConstraint(condition=Q(format__in=Format.values), name="content_known_format"),
+            models.CheckConstraint(condition=Q(recording__isnull=True) | Q(format=Format.RECORDING),
+                                   name="recording_content_format"),
+            models.UniqueConstraint(fields=["edition", "recording"], name="one_set_per_campaign"),
         ]
 
     def __str__(self):

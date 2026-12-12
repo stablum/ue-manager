@@ -2,8 +2,9 @@ from django import forms
 
 from .models import (
     Content, Edition, Engagement, Format, Person, PosterLocation, PosterPermission,
-    PosterTarget, PosterVisit, Publication, RoleRequirement, PlaybookDecision,
+    PosterTarget, PosterVisit, Publication, RoleRequirement, PlaybookDecision, SetRecording,
 )
+from .services import previous_edition, recording_artists
 
 
 DATETIME = forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"})
@@ -18,16 +19,39 @@ class EditionForm(forms.ModelForm):
         widgets = {"starts_at": DATETIME, "ends_at": DATETIME}
 
 
+class RecordingPermissionForm(forms.ModelForm):
+    class Meta:
+        model = SetRecording
+        fields = ["permission", "notes"]
+        labels = {"permission": "Permission to publish this set", "notes": "Permission notes"}
+        help_texts = {"notes": "Record when they replied, any platform limits, or a reference to their message."}
+        widgets = {"notes": NOTES}
+
+
 class ContentForm(forms.ModelForm):
     featured = forms.ModelMultipleChoiceField(queryset=Engagement.objects.none(), required=False)
+    recording_artist = forms.ModelChoiceField(queryset=Person.objects.none(), required=False)
 
     class Meta:
         model = Content
-        fields = ["title", "format", "artist_spotlight", "featured", "notes"]
+        fields = ["title", "format", "recording_artist", "artist_spotlight", "featured", "notes"]
         widgets = {"notes": NOTES}
 
     def __init__(self, *args, edition, **kwargs):
         super().__init__(*args, **kwargs)
+        self.source = previous_edition(edition)
+        artist = self.fields["recording_artist"]
+        artist.queryset = recording_artists(self.source)
+        if self.instance.recording_id:
+            artist.queryset = Person.objects.filter(pk=self.instance.recording.artist_id)
+            self.source = self.instance.recording.edition
+            self.initial["recording_artist"] = self.instance.recording.artist_id
+            artist.disabled = True
+            self.fields["format"].disabled = True
+        if self.source:
+            artist.label = f"UE {self.source.number} artist for live recordings"
+        else:
+            del self.fields["recording_artist"]
         self.fields["featured"].queryset = edition.engagements.select_related("person", "role")
         self.fields["featured"].help_text = "Choose the artists featured in this piece."
         self.fields["artist_spotlight"].help_text = "Counts toward the artist-focused promotion checklist."
@@ -36,7 +60,21 @@ class ContentForm(forms.ModelForm):
         data = super().clean()
         if data.get("artist_spotlight") and not data.get("featured"):
             self.add_error("featured", "Choose at least one participant for the artist spotlight.")
+        if data.get("format") == Format.RECORDING and self.source:
+            artist = data.get("recording_artist")
+            if not artist and self.fields["recording_artist"].queryset.exists():
+                self.add_error("recording_artist", "Choose the artist whose set was recorded.")
+            if artist and Content.objects.filter(
+                edition=self.instance.edition, recording__edition=self.source, recording__artist=artist,
+            ).exclude(pk=self.instance.pk).exists():
+                self.add_error("recording_artist", "This set already exists. Reuse its content for another channel.")
         return data
+
+    def save(self, commit=True):
+        artist = self.cleaned_data.get("recording_artist")
+        if artist and self.instance.format == Format.RECORDING and not self.instance.recording_id:
+            self.instance.recording, _ = SetRecording.objects.get_or_create(edition=self.source, artist=artist)
+        return super().save(commit=commit)
 
 
 class PublicationForm(forms.ModelForm):
@@ -64,6 +102,15 @@ class PublicationForm(forms.ModelForm):
         if data.get("status") == Publication.Status.SCHEDULED and not data.get("scheduled_for"):
             self.add_error("scheduled_for", "Set a date and time for a scheduled publication.")
         return data
+
+
+class RecordingPostForm(PublicationForm):
+    class Meta(PublicationForm.Meta):
+        fields = ["status", "url", "published_at", "scheduled_for", "checked_on", "notes"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields.pop("existing_content", None)
 
 
 class EngagementForm(forms.ModelForm):

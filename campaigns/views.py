@@ -16,11 +16,15 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_POST
 
 from . import forms
+from .guide import guide_paths
 from .models import (
     ActivityEntry, Channel, Content, Edition, Engagement, Format, PlaybookDecision, PlaybookItem,
-    PosterLocation, PosterTarget, Publication, Role, RoleRequirement,
+    PosterLocation, PosterTarget, Publication, Role, RoleRequirement, SetRecording,
 )
-from .services import LIVE, PLACED, create_role_requirements, current_permissions, schedule
+from .services import (
+    LIVE, PLACED, SET_PLATFORMS, create_role_requirements, current_permissions, previous_edition,
+    recording_artists, recording_rows, schedule,
+)
 
 
 def setup_owner(request):
@@ -167,10 +171,93 @@ def channels(request, number):
 
 
 @login_required
+def guide(request, number=None):
+    if number is None:
+        edition = Edition.objects.exclude(state=Edition.State.ARCHIVED).first() or Edition.objects.first()
+        if edition:
+            return redirect("edition-guide", number=edition.number)
+        return edition_page(request, None, "campaigns/guide.html", section="guide")
+    edition = get_object_or_404(Edition, number=number)
+    source = previous_edition(edition)
+    paths = guide_paths(edition, source)
+    topic = request.GET.get("topic", "publication")
+    if topic not in paths:
+        topic = "publication"
+    return edition_page(request, edition, "campaigns/guide.html", section="guide",
+                        source=source, paths=paths, topic=topic, selected=paths[topic])
+
+
+@login_required
+def recordings(request, number):
+    edition = get_object_or_404(Edition, number=number)
+    source = previous_edition(edition)
+    rows = recording_rows(edition, source)
+    unassigned = edition.content.filter(format=Format.RECORDING, recording__isnull=True).prefetch_related("publications")
+    return edition_page(
+        request, edition, "campaigns/recordings.html", section="recordings", source=source,
+        rows=rows, unassigned=unassigned,
+        granted=sum(row["permission"] == SetRecording.Permission.GRANTED for row in rows),
+        soundcloud=sum("soundcloud" in row["live"] for row in rows),
+        youtube=sum("youtube" in row["live"] for row in rows),
+    )
+
+
+def recording_context(number, source_number, artist_id):
+    edition = get_object_or_404(Edition, number=number)
+    source = previous_edition(edition)
+    if not source or source.number != source_number:
+        raise Http404
+    artist = get_object_or_404(recording_artists(source), pk=artist_id)
+    return edition, source, artist
+
+
+@login_required
+def recording_permission(request, number, source_number, artist_id):
+    edition, source, artist = recording_context(number, source_number, artist_id)
+    recording = source.recordings.filter(artist=artist).first() or SetRecording(edition=source, artist=artist)
+    form = forms.RecordingPermissionForm(request.POST if request.method == "POST" else None, instance=recording)
+    saved = save_form(request, form, "recordings", number=number)
+    return saved or edition_page(request, edition, "campaigns/form.html", section="recordings",
+                                form=form, title=f"Permission · {recording}", back="recordings")
+
+
+@login_required
+def recording_post(request, number, source_number, artist_id, platform):
+    edition, source, artist = recording_context(number, source_number, artist_id)
+    if platform not in SET_PLATFORMS:
+        raise Http404
+    channel = get_object_or_404(Channel, slug=platform)
+    recording = source.recordings.filter(artist=artist).first()
+    content = recording.promotions.filter(edition=edition).first() if recording else None
+    post = content.publications.filter(channel=channel).first() if content else None
+    form = forms.RecordingPostForm(request.POST if request.method == "POST" else None,
+                                   edition=edition, instance=post)
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                recording, _ = SetRecording.objects.get_or_create(edition=source, artist=artist)
+                content, _ = Content.objects.get_or_create(
+                    edition=edition, recording=recording, defaults={"title": str(recording), "format": Format.RECORDING},
+                )
+                saved = form.save(commit=False)
+                saved.content = content
+                saved.channel = channel
+                saved.save()
+        except IntegrityError:
+            form.add_error(None, "This post changed while you were editing. Reload to review it.")
+        else:
+            messages.success(request, f"Saved {artist} on {channel}.")
+            return redirect("recordings", number=number)
+    return edition_page(request, edition, "campaigns/recording_post.html", section="recordings",
+                        source=source, artist=artist, channel=channel, recording=recording, form=form)
+
+
+@login_required
 def publications(request, number):
     edition = get_object_or_404(Edition, number=number)
     records = (Publication.objects.filter(content__edition=edition)
-               .select_related("content", "channel").prefetch_related("content__featured__person"))
+               .select_related("content__recording__artist", "content__recording__edition", "channel")
+               .prefetch_related("content__featured__person"))
     filters = {name: request.GET.get(name, "") for name in ("channel", "status", "format", "q")}
     if filters["channel"]:
         records = records.filter(Q(channel__slug=filters["channel"]) | Q(channel__parent__slug=filters["channel"]))
@@ -182,7 +269,8 @@ def publications(request, number):
         records = records.filter(
             Q(content__title__icontains=filters["q"])
             | Q(notes__icontains=filters["q"])
-            | Q(content__featured__person__name__icontains=filters["q"]),
+            | Q(content__featured__person__name__icontains=filters["q"])
+            | Q(content__recording__artist__name__icontains=filters["q"]),
         ).distinct()
     return edition_page(request, edition, "campaigns/publications.html", section="publications",
                         records=records, filters=filters, channels=Channel.objects.all(),
@@ -197,7 +285,9 @@ def edit_publication(request, number, pk=None):
     content = publication.content if publication else Content(edition=edition)
     values = request.POST if request.method == "POST" else None
     channel = Channel.objects.filter(slug=request.GET.get("channel", "")).first()
-    form = forms.PublicationForm(values, edition=edition, instance=publication, initial={"channel": channel})
+    recording = content.recording
+    form = forms.PublicationForm(values, edition=edition, instance=publication,
+                                 initial={"channel": channel} if not pk else None)
     content_form = forms.ContentForm(values, edition=edition, instance=content, prefix="content",
                                     initial={"format": request.GET.get("format"),
                                              "artist_spotlight": bool(request.GET.getlist("featured")),
@@ -213,11 +303,12 @@ def edit_publication(request, number, pk=None):
                     record.content = reuse or content
                     record.save()
                 messages.success(request, "Publication saved.")
-                return redirect("publications", number=number)
+                return redirect("recordings" if record.content.recording_id else "publications", number=number)
             except IntegrityError:
                 form.add_error("channel", "This content is already recorded on that channel.")
     return edition_page(request, edition, "campaigns/publication_form.html", section="publications",
-                        form=form, content_form=content_form, editing=publication)
+                        form=form, content_form=content_form, editing=publication,
+                        set_artist=recording.artist if recording else None, recording=recording)
 
 
 @login_required

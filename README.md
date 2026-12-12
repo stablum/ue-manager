@@ -36,6 +36,18 @@ Find locations by placement status and open a pin to review the venue’s visits
 
 ![Interactive map of Amsterdam showing demo poster locations by placement status](docs/screenshots/poster-map.jpg)
 
+### Recordings
+
+Open the edition you’re promoting to see the previous lineup. Record each artist’s permission for their set, then track SoundCloud and YouTube separately.
+
+![Recording permissions and release status for six demo artists from the previous edition](docs/screenshots/recordings.jpg)
+
+### Visual guide
+
+Choose a task and follow the links from each step to the relevant page. The guide covers promotion, lineup booking, poster visits and live sets.
+
+![Four linked steps for promoting a new edition with recordings from the previous one](docs/screenshots/guide.jpg)
+
 ## Local development
 
 Use Python 3.14. From this directory in PowerShell:
@@ -60,6 +72,7 @@ Run `python tools/check_git_source.py` after staging changes to check the Git in
 - **Channels** is the shared directory, including listing contacts and submission guidance, social platforms, subreddit destinations, newsletter, Linktree, and posters. Use a publication’s status and verification date to record what actually happened.
 - **Publications** lets one piece of content have channel-specific timing, evidence, and status. Reuse an existing piece for a cross-post. Check **Artist spotlight** for artist-focused material that should close a roster reminder.
 - **Lineup** supports configurable role targets and participant invitations. A contributor can take different roles across editions. The archive leaves unverified support roles and invite dates blank.
+- **Recordings** lists confirmed performers in roles marked for artist promotion. Permission belongs to the original set. Each platform’s publication counts toward the next edition. A live post without a recorded grant triggers a warning. Logging a post here never uploads audio.
 - **Poster map** shares venue information across editions. Placement and visit records belong to one edition. Permission observations can apply to one edition or to the venue across editions and can cover posters, flyers, or both.
 - **Team invites** let the owner issue private, expiring links with a limit on new editor accounts. The link is displayed once when created and can be revoked.
 - **Activity** records the signed-in author and time of changes. Each poster location also shows its recent changes. Archived records from before activity tracking have no retroactive attribution.

@@ -1,9 +1,16 @@
-{% extends "campaigns/base.html" %}
+{% extends "campaigns/base.html" %}{% load static %}
+{% block head %}<script defer src="{% static 'campaigns/publication.js' %}"></script>{% endblock %}
 {% block title %}{% if editing %}Edit{% else %}Log{% endif %} publication{% endblock %}
 {% block content %}
 <header class="page-header"><div><p class="context">UE {{ edition.number }}</p><h1>{% if editing %}Edit{% else %}Log{% endif %} publication</h1></div>
-  <a class="button" href="{% url 'publications' edition.number %}">Cancel</a>
+  <a class="button" href="{% if set_artist %}{% url 'recordings' edition.number %}{% else %}{% url 'publications' edition.number %}{% endif %}">Cancel</a>
 </header>
+{% if set_artist %}
+<div class="flash">Permission for {{ set_artist }} · <span class="pill {% if recording.permission == 'granted' %}verified{% else %}warn{% endif %}">{{ recording.get_permission_display|default:"Unknown" }}</span>
+  {% if recording.permission != 'granted' %}Confirm permission before publishing.{% endif %}
+  <a href="{% url 'recordings' edition.number %}">View recordings</a>
+</div>
+{% endif %}
 <form method="post" class="edit-form wide-form" novalidate>
   {% csrf_token %}
   <div class="overview-grid">
