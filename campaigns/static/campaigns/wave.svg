@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" preserveAspectRatio="none">
   <defs>
     <linearGradient id="signal">
-      <stop stop-color="#ff594d" stop-opacity="0"/>
-      <stop offset=".31" stop-color="#ff5246" stop-opacity=".55"/>
-      <stop offset=".66" stop-color="#ff7566"/>
-      <stop offset="1" stop-color="#fa4931" stop-opacity=".78"/>
+      <stop stop-color="#bc0921" stop-opacity="0"/>
+      <stop offset=".31" stop-color="#dd0924" stop-opacity=".55"/>
+      <stop offset=".66" stop-color="#ff1531"/>
+      <stop offset="1" stop-color="#cc001b" stop-opacity=".94"/>
     </linearGradient>
   </defs>
   <g fill="none" stroke="url(#signal)" stroke-width="1.1">
